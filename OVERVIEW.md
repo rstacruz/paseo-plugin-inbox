@@ -24,6 +24,7 @@ The first line shows the project name (with a pin icon when pinned; click it to 
 - Snooze presets: in 1 hour, in 3 hours, tomorrow 9:00, next Monday 9:00, each with its wake time, plus a custom number of hours or days.
 - Archived shows 10 rows at first; the arrow at the bottom shows 25 more each time.
 - ✓✓ next to the Inbox heading archives everything in the inbox.
+- 🗑 next to the Archived heading archives everything in that drawer in Paseo itself (two clicks to confirm). Those workspaces leave the inbox and stay in Paseo's Archive view.
 - ⌘K has "Inbox: …" commands for the current agent, including pin and unpin.
 - Slash commands: `/snooze 1h|3h|tomorrow|monday|5h|2d` and `/settle`.
 
@@ -31,6 +32,6 @@ The first line shows the project name (with a pin icon when pinned; click it to 
 
 Enable it under Settings → Sidebar view → Inbox. It works per workspace and covers top-level agents only; subagents and background helpers are left out.
 
-State is kept by the plugin's server side in `~/.paseo/plugin-data/paseo-inbox/state.json` on the daemon host. It never writes Paseo's agent data and sends nothing to agent providers or any other service. Events are recorded while no client is open, and state syncs across all connected clients.
+State is kept by the plugin's server side in `~/.paseo/plugin-data/paseo-inbox/state.json` on the daemon host. Apart from the Archived header's archive-all button, it never writes Paseo's agent data and sends nothing to agent providers or any other service. Events are recorded while no client is open, and state syncs across all connected clients.
 
 Paseo does not distinguish an agent asking a question from one waiting for approval, so both wake a snoozed agent early.

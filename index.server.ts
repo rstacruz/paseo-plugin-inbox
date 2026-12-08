@@ -1,5 +1,5 @@
 // Plugin server: listens in the daemon for turn finished / waiting for approval / started running, keeps inbox state and pushes it to every client.
-// Attention events are recorded even when no client is open. Paseo's agent data is never written.
+// Inbox state lives in the plugin's own file; the "purge" action is the only path that writes Paseo (workspace archive).
 import type { PluginServerContext } from "@getpaseo/plugin/server";
 import { actionRpc, stateSubscription } from "./shared/contract";
 import { applyOp, onAttention, onSnoozeTick, onTurnStart } from "./shared/inbox";
@@ -68,8 +68,20 @@ export default function contribute(server: PluginServerContext) {
   }, 20_000);
   cleanups.push(() => clearInterval(tick));
 
-  server.handle(actionRpc, ({ workspaceIds, op, until }) => {
+  server.handle(actionRpc, async ({ workspaceIds, op, until }, ctx) => {
     const now = Date.now();
+    if (op === "purge") {
+      let ok = true;
+      for (const id of workspaceIds) {
+        try {
+          await ctx.paseo.workspaces.archive(id);
+        } catch (err) {
+          ok = false;
+          console.error("[paseo-inbox] archive failed", id, err);
+        }
+      }
+      return { ok };
+    }
     store.update(workspaceIds, (e) => applyOp(e, op, now, until));
     return { ok: true };
   });

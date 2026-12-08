@@ -115,6 +115,9 @@ export function applyOp(e: InboxEntry, op: InboxOp, now: number, until?: number)
       return { ...e, pinned: true };
     case "unpin":
       return { ...e, pinned: false };
+    case "purge":
+      // Paseo archiving is a server side effect; the archive hook removes the entry.
+      return e;
   }
 }
 

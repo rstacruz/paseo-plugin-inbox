@@ -1,5 +1,5 @@
 // Inbox sidebar view: replaces Paseo's default sidebar list and groups workspaces into Pinned, Inbox, Running, Snoozed and Archived.
-// State comes from the plugin server (subscription push); this view only reads it and sends actions, never writing Paseo's agent data.
+// State comes from the plugin server (subscription push); this view only reads it and sends actions. Only the Archived header's bin writes Paseo's archive.
 // Layout, statuses, hover actions and snooze presets follow t3code. Differences: opening an agent does not mark it read, and buttons are icon-only.
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Animated, Easing, Platform, Pressable, Text, TextInput, View, type LayoutChangeEvent } from "react-native";
@@ -125,13 +125,15 @@ export function InboxSidebar(props: PluginSidebarViewProps) {
   const act = useCallback<Act>(
     (ids, op, until) => {
       if (!ids.length) return;
-      // Update locally first so the UI responds at once; the state pushed back by the server replaces it.
-      const t = Date.now();
-      setState((prev) => {
-        const next = { ...prev };
-        for (const id of ids) next[id] = applyOp(prev[id] ?? {}, op, t, until);
-        return next;
-      });
+      // Purge is a Paseo archive; the archive hook pushes the resulting state back instead.
+      if (op !== "purge") {
+        const t = Date.now();
+        setState((prev) => {
+          const next = { ...prev };
+          for (const id of ids) next[id] = applyOp(prev[id] ?? {}, op, t, until);
+          return next;
+        });
+      }
       void call({ workspaceIds: ids, op, until }).catch(() => {});
     },
     [call],
@@ -159,6 +161,29 @@ export function InboxSidebar(props: PluginSidebarViewProps) {
   // For "Archive all", rows slide out one after another, then everything is committed at once.
   const [sweeping, setSweeping] = useState<ReadonlySet<string>>(new Set());
   const [settledShown, setSettledShown] = useState(SETTLED_INITIAL);
+  const sectionTrailing = (section: Section, refs: readonly WorkspaceRef[]): React.ReactNode => {
+    if (section !== "inbox" && section !== "settled") return null;
+    const ids = refs.map((r) => r.id);
+    if (ids.length === 0) return null;
+    if (section === "inbox") {
+      return (
+        <IconButton
+          theme={theme}
+          hoverBg={colors.hover}
+          icon="CheckCheck"
+          label="Mark all done (archive)"
+          onPress={() => {
+            setSweeping(new Set(ids));
+            setTimeout(() => {
+              act(ids, "settle");
+              setSweeping(new Set());
+            }, Math.min(ids.length, 8) * 35 + 220);
+          }}
+        />
+      );
+    }
+    return <PurgeButton theme={theme} colors={colors} count={ids.length} onPurge={() => act(ids, "purge")} />;
+  };
 
   return (
     <ScrollView style={{ flex: 1 }} contentContainerStyle={{ flexGrow: 1, paddingTop: 4, paddingBottom: 12 }}>
@@ -167,7 +192,6 @@ export function InboxSidebar(props: PluginSidebarViewProps) {
         if (refs.length === 0 && section !== "inbox") return null;
         const isCollapsed = collapsed[section] ?? false;
         const shown = section === "settled" ? refs.slice(0, settledShown) : refs;
-        const inboxIds = section === "inbox" ? refs.map((r) => r.id) : [];
         return (
           <View key={section} style={section === firstShelf ? { marginTop: "auto", paddingTop: 8 } : { marginTop: 8 }}>
             <SectionHeader
@@ -177,23 +201,7 @@ export function InboxSidebar(props: PluginSidebarViewProps) {
               count={refs.length}
               collapsed={isCollapsed}
               onToggle={() => setCollapsed((c) => ({ ...c, [section]: !isCollapsed }))}
-              trailing={
-                section === "inbox" && inboxIds.length > 0 ? (
-                  <IconButton
-                    theme={theme}
-                    hoverBg={colors.hover}
-                    icon="CheckCheck"
-                    label="Mark all done (archive)"
-                    onPress={() => {
-                      setSweeping(new Set(inboxIds));
-                      setTimeout(() => {
-                        act(inboxIds, "settle");
-                        setSweeping(new Set());
-                      }, Math.min(inboxIds.length, 8) * 35 + 220);
-                    }}
-                  />
-                ) : null
-              }
+              trailing={sectionTrailing(section, refs)}
             />
             {!isCollapsed ? (
               <SectionBody>
@@ -271,6 +279,43 @@ function SectionHeader({
       </Pressable>
       {trailing}
     </View>
+  );
+}
+
+/** Two-step confirmation so a bulk Paseo archive can't be triggered by one stray click. */
+function PurgeButton({
+  theme,
+  colors,
+  count,
+  onPurge,
+}: {
+  theme: PluginTheme;
+  colors: Colors;
+  count: number;
+  onPurge: () => void;
+}) {
+  const [armed, setArmed] = useState(false);
+  useEffect(() => {
+    if (!armed) return;
+    const t = setTimeout(() => setArmed(false), 4000);
+    return () => clearTimeout(t);
+  }, [armed]);
+  return (
+    <IconButton
+      theme={theme}
+      hoverBg={armed ? colors.active : colors.hover}
+      icon={armed ? "Check" : "Trash2"}
+      label={armed ? `Confirm archive of ${count} in Paseo` : `Archive all ${count} in Paseo`}
+      selected={armed}
+      onPress={() => {
+        if (!armed) {
+          setArmed(true);
+          return;
+        }
+        setArmed(false);
+        onPurge();
+      }}
+    />
   );
 }
 

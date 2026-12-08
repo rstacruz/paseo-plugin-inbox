@@ -1,4 +1,4 @@
-// Contract between the client and the plugin server. Inbox state lives on the server in the plugin's own data file; Paseo's agent data is never written.
+// Contract between the client and the plugin server. Inbox state lives on the server in the plugin's own data file; "purge" is the only op that writes Paseo's archive.
 import { defineRpc, defineSubscription } from "@getpaseo/plugin";
 import { z } from "zod";
 
@@ -26,7 +26,8 @@ export const stateSubscription = defineSubscription({
   event: z.object({ state: stateSchema }),
 });
 
-export const opSchema = z.enum(["read", "unread", "ack", "snooze", "unsnooze", "settle", "unsettle", "pin", "unpin"]);
+/** "purge" archives the workspaces in Paseo; the workspace.archive.after hook then removes their inbox entries. */
+export const opSchema = z.enum(["read", "unread", "ack", "snooze", "unsnooze", "settle", "unsettle", "purge", "pin", "unpin"]);
 export type InboxOp = z.infer<typeof opSchema>;
 
 export const actionRpc = defineRpc({
