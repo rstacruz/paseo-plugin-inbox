@@ -4,11 +4,6 @@ A [Paseo](https://paseo.sh) plugin that replaces the sidebar with an email-style
 
 ![Inbox sidebar](docs/screenshot.png)
 
-The Archived header's bin archives everything in that drawer in Paseo itself (two clicks to confirm):
-
-![Archive all button](docs/archive-all-idle.png)
-![Confirmation state](docs/archive-all-confirm.png)
-
 ## Install
 
 ```bash
