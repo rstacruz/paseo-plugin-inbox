@@ -1,6 +1,6 @@
 // Inbox sidebar view: replaces Paseo's default sidebar list and groups workspaces into Pinned, Inbox, Running, Snoozed and Archived.
 // State comes from the plugin server (subscription push); this view only reads it and sends actions. Only the Archived header's bin writes Paseo's archive.
-// Layout, statuses, hover actions and snooze presets follow t3code. Differences: opening an agent does not mark it read, and buttons are icon-only.
+// Layout, statuses, hover actions and snooze presets follow t3code. Differences: an unread agent is marked read after being open for a while (it stays in the inbox until ✓), and buttons are icon-only.
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Animated, Easing, Platform, Pressable, Text, TextInput, View, type LayoutChangeEvent } from "react-native";
 import type { PluginSidebarViewProps, WorkspaceRef } from "@getpaseo/plugin/client";
@@ -41,6 +41,8 @@ const SECTION_TITLE: Record<Section, string> = {
 // Like t3code: Archived shows 10 at first, and "Show more" adds 25 at a time.
 const SETTLED_INITIAL = 10;
 const SETTLED_PAGE = 25;
+/** An unread agent you have open is marked read after this long. */
+const READ_AFTER_MS = 5000;
 const SHELVES: readonly Section[] = ["working", "snoozed", "settled"];
 const FONT = { title: 14, meta: 12, section: 13, chip: 12 };
 /** Fixed height for the first line, so swapping status text and hover buttons keeps the row height. */
@@ -65,6 +67,8 @@ interface DomNode {
   removeEventListener(type: string, fn: (ev: DomEvent) => void): void;
   setAttribute(name: string, value: string): void;
   getBoundingClientRect(): DomRect;
+  /** Only on the document. */
+  visibilityState?: string;
 }
 function asDom(node: unknown): DomNode | null {
   const n = node as Partial<DomNode> | null;
@@ -197,6 +201,29 @@ export function InboxSidebar(props: PluginSidebarViewProps) {
     },
     [call],
   );
+
+  // Viewing an unread agent for READ_AFTER_MS marks it read (it stays in the inbox). On web the clock only runs while the window is visible.
+  const activeId = props.active.workspace?.id ?? null;
+  const activeUnread = activeId != null && isUnread(state[activeId]);
+  useEffect(() => {
+    if (!activeId || !activeUnread) return;
+    const doc = asDom(typeof document === "undefined" ? null : document);
+    // Each arm() supersedes earlier timers.
+    let generation = 0;
+    const arm = () => {
+      const mine = ++generation;
+      if (doc?.visibilityState === "hidden") return;
+      setTimeout(() => {
+        if (mine === generation) act([activeId], "read");
+      }, READ_AFTER_MS);
+    };
+    arm();
+    doc?.addEventListener("visibilitychange", arm);
+    return () => {
+      generation++;
+      doc?.removeEventListener("visibilitychange", arm);
+    };
+  }, [activeId, activeUnread, act]);
 
   const groups = useWorkspaces({
     where: isListed,

@@ -12,7 +12,7 @@ Running, Snoozed and Archived are drawers at the bottom of the sidebar, collapse
 
 ## Done means archived
 
-As in t3code, there is no separate "mark as read": the ✓ (done) action archives the agent. Unlike t3code, opening an agent changes nothing; its Done status stays until you press ✓.
+As in t3code, there is no separate "mark as read": the ✓ (done) action archives the agent. Opening an agent does not archive it. An unread agent you keep open for 5 seconds (with the window visible) is marked read: its Done status goes away and the row dims, but it stays in the inbox until you press ✓. Right-click → Mark as unread undoes it.
 
 ## Rows
 
