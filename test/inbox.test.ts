@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import type { PluginWorkspaceSnapshot } from "@getpaseo/plugin";
 import type { InboxEntry } from "../shared/contract";
-import { activityTime, applyOp, customSnoozeUntil, findSnoozePreset, isUnread, onAttention, onSnoozeTick, onTurnStart, resolveSnoozePresets, rowStatus, sectionOf, snoozeWakeLabel, sortKey } from "../shared/inbox";
+import { activityTime, applyOp, customSnoozeUntil, findSnoozePreset, isUnread, onAttention, onSnoozeTick, onTurnStart, pullRequestBadge, resolveSnoozePresets, rowStatus, sectionOf, snoozeWakeLabel, sortKey } from "../shared/inbox";
 
 const T0 = Date.parse("2026-11-21T12:00:00Z");
 const iso = (t: number) => new Date(t).toISOString();
@@ -97,6 +97,19 @@ function ws(over: Partial<PluginWorkspaceSnapshot> = {}): PluginWorkspaceSnapsho
   const e = onAttention({}, "finished", T0);
   assert.equal(rowStatus(ws(), e, "inbox", T0)?.text, "Done");
   assert.equal(rowStatus(ws(), applyOp(e, "read", T0 + 1), "inbox", T0 + 1), null);
+}
+
+// 9. Pull request badge: state icon by lifecycle; CI result only while the PR is open
+{
+  const pr = { number: 18626, url: "https://x/pr/18626", state: "OPEN", isMerged: false };
+  assert.equal(pullRequestBadge(null), null);
+  assert.equal(pullRequestBadge(pr)?.icon, "GitPullRequest");
+  assert.equal(pullRequestBadge(pr)?.checks, null);
+  assert.equal(pullRequestBadge({ ...pr, checksStatus: "failure" })?.checks?.icon, "CircleX");
+  assert.equal(pullRequestBadge({ ...pr, checksStatus: "none" })?.checks, null);
+  assert.equal(pullRequestBadge({ ...pr, isDraft: true, checksStatus: "pending" })?.icon, "GitPullRequestDraft");
+  assert.equal(pullRequestBadge({ ...pr, state: "MERGED", isMerged: true, checksStatus: "success" })?.checks, null);
+  assert.equal(pullRequestBadge({ ...pr, state: "closed" })?.icon, "GitPullRequestClosed");
 }
 
 console.log("All inbox logic tests passed");

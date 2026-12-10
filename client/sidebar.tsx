@@ -4,8 +4,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Animated, Easing, Platform, Pressable, Text, TextInput, View, type LayoutChangeEvent } from "react-native";
 import type { PluginSidebarViewProps, WorkspaceRef } from "@getpaseo/plugin/client";
-import { useRpc, useSubscription, useWorkspace, useWorkspaces } from "@getpaseo/plugin/client";
-import { Icon, ScrollView } from "@getpaseo/plugin/client/ui";
+import { copyText as copyToClipboard, Icon, ScrollView, useToast } from "@getpaseo/plugin/client/ui";
+import { openExternalUrl, usePaseo, useRpc, useSubscription, useWorkspace, useWorkspaces } from "@getpaseo/plugin/client";
 import type { PluginTheme } from "@getpaseo/plugin";
 import { actionRpc, stateSubscription, type InboxOp, type InboxStateMap } from "../shared/contract";
 import {
@@ -17,13 +17,17 @@ import {
   customSnoozeUntil,
   applyOp,
   isListed,
+  isUnread,
   recedes,
   relativeTime,
   resolveSnoozePresets,
   rowStatus,
   sectionOf,
   snoozeWakeLabel,
+  pullRequestBadge,
   sortKey,
+  type BadgeTone,
+  type PullRequestBadge,
 } from "../shared/inbox";
 import { tween, useMountAnim, useToggleAnim, webTransition } from "./anim";
 
@@ -45,9 +49,12 @@ const ACTION_BOX = 24;
 const CHIP_H = 30;
 
 // Declare only the DOM features in use (plugins have no DOM type library).
+interface DomEvent {
+  preventDefault(): void;
+}
 interface DomNode {
-  addEventListener(type: string, fn: () => void): void;
-  removeEventListener(type: string, fn: () => void): void;
+  addEventListener(type: string, fn: (ev: DomEvent) => void): void;
+  removeEventListener(type: string, fn: (ev: DomEvent) => void): void;
   setAttribute(name: string, value: string): void;
 }
 function asDom(node: unknown): DomNode | null {
@@ -73,6 +80,41 @@ function useHover(): [React.RefObject<View | null>, boolean] {
     };
   }, []);
   return [ref, hovered];
+}
+
+/** Web right-click: replaces the browser's own menu with a handler. No-op where there is no DOM (mobile uses long-press). */
+function useContextMenu(ref: React.RefObject<View | null>, onOpen: () => void) {
+  const latest = useRef(onOpen);
+  latest.current = onOpen;
+  useEffect(() => {
+    if (Platform.OS !== "web") return;
+    const el = asDom(ref.current);
+    if (!el) return;
+    const fn = (ev: DomEvent) => {
+      ev.preventDefault();
+      latest.current();
+    };
+    el.addEventListener("contextmenu", fn);
+    return () => el.removeEventListener("contextmenu", fn);
+  }, [ref]);
+}
+
+/** The workspace's pull request as Paseo's daemon reports it; Paseo's workspace record has it, the plugin snapshot does not. */
+function usePullRequest(wsRef: WorkspaceRef, now: number): PullRequestBadge | null {
+  const paseo = usePaseo();
+  const [badge, setBadge] = useState<PullRequestBadge | null>(null);
+  useEffect(() => {
+    const handle = paseo.workspaces.ref(wsRef);
+    const read = () => {
+      const next = pullRequestBadge(handle.current()?.githubRuntime?.pullRequest);
+      setBadge((prev) => (JSON.stringify(prev) === JSON.stringify(next) ? prev : next));
+    };
+    read();
+    return handle.subscribe(read);
+    // `now` re-reads every 20s in case an update was missed.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [paseo, wsRef.key, now]);
+  return badge;
 }
 
 function useNow(intervalMs: number): number {
@@ -415,6 +457,19 @@ function Row({
     };
   }, [sweepDelay, leave]);
 
+  const badge = usePullRequest(wsRef, now);
+  const toast = useToast();
+  const copy = (text: string, done: string) => void copyToClipboard(text).then(() => toast.show(done), () => toast.error("Copy failed"));
+  const [menuOpen, setMenuOpen] = useState(false);
+  useContextMenu(ref, () => {
+    setSnoozeOpen(false);
+    setMenuOpen(true);
+  });
+  // The menu closes when the pointer leaves the row.
+  useEffect(() => {
+    if (!hovered) setMenuOpen(false);
+  }, [hovered]);
+
   if (!ws) return null;
 
   const e = state[ws.id];
@@ -510,7 +565,7 @@ function Row({
             accessibilityLabel={title}
             onPress={() => props.navigation.openWorkspace(wsRef)}
             onLongPress={() => setExpanded((v) => !v)}
-            style={{ paddingLeft: 10, paddingRight: 10, paddingBottom: 7 }}
+            style={{ paddingLeft: 10, paddingRight: 10, paddingBottom: badge ? 2 : 7 }}
           >
             <Text
               numberOfLines={1}
@@ -524,6 +579,7 @@ function Row({
               {title}
             </Text>
           </Pressable>
+          {badge ? <PullRequestLine theme={theme} badge={badge} /> : null}
         </View>
         {snoozeOpen ? (
           <SnoozeChips
@@ -534,6 +590,25 @@ function Row({
               setExpanded(false);
               exit("snooze", until);
             }}
+          />
+        ) : null}
+        {menuOpen ? (
+          <RowMenu
+            theme={theme}
+            colors={colors}
+            items={[
+              { icon: "Copy", label: "Copy path", onPress: () => copy(ws.directory, "Path copied") },
+              ...(ws.branch ? [{ icon: "Copy", label: "Copy branch name", onPress: () => copy(ws.branch!, "Branch name copied") }] : []),
+              ...(badge ? [{ icon: "ExternalLink", label: "Open pull request", onPress: () => void openExternalUrl(badge.url) }] : []),
+              isUnread(e)
+                ? { icon: "MailOpen", label: "Mark as read", onPress: () => act([ws.id], "read") }
+                : { icon: "Mail", label: "Mark as unread", onPress: () => act([ws.id], "unread") },
+              pinned
+                ? { icon: "PinOff", label: "Unpin", onPress: () => exit("unpin") }
+                : { icon: "Pin", label: "Pin to top", onPress: () => exit("pin") },
+              { icon: "Archive", label: "Archive workspace", onPress: () => exit("purge") },
+            ]}
+            onDone={() => setMenuOpen(false)}
           />
         ) : null}
       </Animated.View>
@@ -553,6 +628,98 @@ function Spinning({ name, color }: { name: string; color: string }) {
   return (
     <Animated.View style={{ transform: [{ rotate }] }}>
       <Icon name={name} size={13} color={color} />
+    </Animated.View>
+  );
+}
+
+/** Third row line: the pull request's state icon, number and CI result; clicking opens it on the forge. */
+function PullRequestLine({ theme, badge }: { theme: PluginTheme; badge: PullRequestBadge }) {
+  const muted = theme.colors.foregroundMuted;
+  return (
+    <Pressable
+      accessibilityRole="link"
+      accessibilityLabel={`Pull request ${badge.number ?? ""}`.trim()}
+      onPress={() => void openExternalUrl(badge.url)}
+      style={{ flexDirection: "row", alignItems: "center", gap: 6, paddingLeft: 10, paddingRight: 10, paddingBottom: 7, alignSelf: "flex-start" }}
+    >
+      <Icon name={badge.icon} size={13} color={badgeColor(theme, badge.tone)} />
+      {badge.number != null ? <Text style={{ color: muted, fontSize: FONT.meta }}>{badge.number}</Text> : null}
+      {badge.checks ? (
+        <>
+          <Text style={{ color: muted, fontSize: FONT.meta }}>·</Text>
+          <Icon name={badge.checks.icon} size={13} color={badgeColor(theme, badge.checks.tone)} />
+        </>
+      ) : null}
+    </Pressable>
+  );
+}
+
+function badgeColor(theme: PluginTheme, tone: BadgeTone): string {
+  const c = theme.colors;
+  if (tone === "success") return c.statusSuccess;
+  if (tone === "failure") return c.statusDanger;
+  if (tone === "pending") return c.statusWarning;
+  if (tone === "merged") return c.accent;
+  return c.foregroundMuted;
+}
+
+interface MenuEntry {
+  icon: string;
+  label: string;
+  onPress: () => void;
+}
+
+/** Right-click menu: a short list under the row. Only actions that work without extra UI (no rename, labels, or multi-select). */
+function RowMenu({ theme, colors, items, onDone }: { theme: PluginTheme; colors: Colors; items: MenuEntry[]; onDone: () => void }) {
+  const v = useMountAnim(140);
+  return (
+    <Animated.View
+      style={{
+        opacity: v,
+        marginHorizontal: 4,
+        marginBottom: 6,
+        padding: 4,
+        borderRadius: 8,
+        borderWidth: 1,
+        borderColor: theme.colors.border,
+        backgroundColor: theme.colors.surface1,
+      }}
+    >
+      {items.map((it) => (
+        <MenuItem
+          key={it.label}
+          theme={theme}
+          colors={colors}
+          item={it}
+          onPress={() => {
+            onDone();
+            it.onPress();
+          }}
+        />
+      ))}
+    </Animated.View>
+  );
+}
+
+function MenuItem({ theme, colors, item, onPress }: { theme: PluginTheme; colors: Colors; item: MenuEntry; onPress: () => void }) {
+  const [ref, hover] = useHover();
+  const fg = hover ? theme.colors.foreground : theme.colors.foregroundMuted;
+  return (
+    <Animated.View ref={ref}>
+      <Pressable
+        accessibilityRole="menuitem"
+        accessibilityLabel={item.label}
+        onPress={onPress}
+        style={[
+          { height: 30, flexDirection: "row", alignItems: "center", gap: 8, paddingHorizontal: 8, borderRadius: 6, backgroundColor: hover ? colors.hover : "transparent" },
+          webTransition,
+        ]}
+      >
+        <Icon name={item.icon} size={14} color={fg} />
+        <Text numberOfLines={1} style={{ color: fg, fontSize: FONT.chip + 1 }}>
+          {item.label}
+        </Text>
+      </Pressable>
     </Animated.View>
   );
 }

@@ -16,7 +16,7 @@ As in t3code, there is no separate "mark as read": the ✓ (done) action archive
 
 ## Rows
 
-The first line shows the project name (with a pin icon when pinned; click it to unpin) and a status on the right: Needs you (amber), Running with elapsed time (blue, spinning), Failed (red), Woke, or Done (green: finished and not yet handled). Without a status it shows how long ago; snoozed rows show only when they wake (Today 21:30, Tomorrow 09:00, Mon 09:00), ordered earliest first. The second line is the title. Running and handled rows are dimmed so rows that need you stand out.
+The first line shows the project name (with a pin icon when pinned; click it to unpin) and a status on the right: Needs you (amber), Running with elapsed time (blue, spinning), Failed (red), Woke, or Done (green: finished and not yet handled). Without a status it shows how long ago; snoozed rows show only when they wake (Today 21:30, Tomorrow 09:00, Mon 09:00), ordered earliest first. The second line is the title. Running and handled rows are dimmed so rows that need you stand out. When the workspace has a pull request, a third line shows its state icon (open, draft, merged, closed), its number and the CI result; click it to open the PR.
 
 ## Actions
 
@@ -25,6 +25,7 @@ The first line shows the project name (with a pin icon when pinned; click it to 
 - Archived shows 10 rows at first; the arrow at the bottom shows 25 more each time.
 - ✓✓ next to the Inbox heading archives everything in the inbox.
 - 🗑 next to the Archived heading archives everything in that drawer in Paseo itself (two clicks to confirm). Those workspaces leave the inbox and stay in Paseo's Archive view.
+- Right-click a row (web and desktop) for a menu: Copy path, Copy branch name, Open pull request, Mark as read/unread, Pin to top, Archive workspace. It closes when the pointer leaves the row.
 - ⌘K has "Inbox: …" commands for the current agent, including pin and unpin.
 - Slash commands: `/snooze 1h|3h|tomorrow|monday|5h|2d` and `/settle`.
 
