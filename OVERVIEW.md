@@ -25,7 +25,7 @@ The first line shows the project name (with a pin icon when pinned; click it to 
 - Archived shows 10 rows at first; the arrow at the bottom shows 25 more each time.
 - ✓✓ next to the Inbox heading archives everything in the inbox.
 - 🗑 next to the Archived heading archives everything in that drawer in Paseo itself (two clicks to confirm). Those workspaces leave the inbox and stay in Paseo's Archive view.
-- Right-click a row (web and desktop) for a menu: Copy path, Copy branch name, Open pull request, Mark as read/unread, Pin to top, Archive workspace. It closes when the pointer leaves the row.
+- Right-click a row (web and desktop) for a floating menu at the pointer: Copy path, Copy branch name, Open pull request, Mark as read/unread, Pin to top, Archive workspace. It closes on a click elsewhere or Escape.
 - ⌘K has "Inbox: …" commands for the current agent, including pin and unpin.
 - Slash commands: `/snooze 1h|3h|tomorrow|monday|5h|2d` and `/settle`.
 

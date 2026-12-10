@@ -48,14 +48,23 @@ const LINE1_H = 28;
 const ACTION_BOX = 24;
 const CHIP_H = 30;
 
-// Declare only the DOM features in use (plugins have no DOM type library).
+// Declare only the DOM features in use (plugins have no DOM type library; `document` exists only on web).
+declare const document: unknown;
 interface DomEvent {
   preventDefault(): void;
+  clientX: number;
+  clientY: number;
+  key?: string;
+}
+interface DomRect {
+  left: number;
+  top: number;
 }
 interface DomNode {
   addEventListener(type: string, fn: (ev: DomEvent) => void): void;
   removeEventListener(type: string, fn: (ev: DomEvent) => void): void;
   setAttribute(name: string, value: string): void;
+  getBoundingClientRect(): DomRect;
 }
 function asDom(node: unknown): DomNode | null {
   const n = node as Partial<DomNode> | null;
@@ -82,8 +91,8 @@ function useHover(): [React.RefObject<View | null>, boolean] {
   return [ref, hovered];
 }
 
-/** Web right-click: replaces the browser's own menu with a handler. No-op where there is no DOM (mobile uses long-press). */
-function useContextMenu(ref: React.RefObject<View | null>, onOpen: () => void) {
+/** Web right-click: replaces the browser's own menu with a handler given the click position. No-op where there is no DOM (mobile uses long-press). */
+function useContextMenu(ref: React.RefObject<View | null>, onOpen: (clientX: number, clientY: number) => void) {
   const latest = useRef(onOpen);
   latest.current = onOpen;
   useEffect(() => {
@@ -92,28 +101,36 @@ function useContextMenu(ref: React.RefObject<View | null>, onOpen: () => void) {
     if (!el) return;
     const fn = (ev: DomEvent) => {
       ev.preventDefault();
-      latest.current();
+      latest.current(ev.clientX, ev.clientY);
     };
     el.addEventListener("contextmenu", fn);
     return () => el.removeEventListener("contextmenu", fn);
   }, [ref]);
 }
 
-/** The workspace's pull request as Paseo's daemon reports it; Paseo's workspace record has it, the plugin snapshot does not. */
-function usePullRequest(wsRef: WorkspaceRef, now: number): PullRequestBadge | null {
+/**
+ * The workspace's pull request as Paseo's daemon reports it. The plugin's workspace snapshot has no PR, so this reads Paseo's own workspace record:
+ * fetched once when the row mounts, then kept current by the daemon's workspace updates.
+ */
+function usePullRequest(wsRef: WorkspaceRef): PullRequestBadge | null {
   const paseo = usePaseo();
   const [badge, setBadge] = useState<PullRequestBadge | null>(null);
   useEffect(() => {
     const handle = paseo.workspaces.ref(wsRef);
+    let alive = true;
     const read = () => {
+      if (!alive) return;
       const next = pullRequestBadge(handle.current()?.githubRuntime?.pullRequest);
       setBadge((prev) => (JSON.stringify(prev) === JSON.stringify(next) ? prev : next));
     };
-    read();
-    return handle.subscribe(read);
-    // `now` re-reads every 20s in case an update was missed.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [paseo, wsRef.key, now]);
+    // A handle made from an id has no record until it is fetched.
+    void handle.refresh().then(read, () => {});
+    const unsubscribe = handle.subscribe(read);
+    return () => {
+      alive = false;
+      unsubscribe();
+    };
+  }, [paseo, wsRef.key]);
   return badge;
 }
 
@@ -197,6 +214,14 @@ export function InboxSidebar(props: PluginSidebarViewProps) {
   }, [groups]);
 
   const colors = useMemo(() => overlays(theme), [theme]);
+  // Right-click menu: a floating layer over the list, positioned where the click happened.
+  const rootRef = useRef<View | null>(null);
+  const [size, setSize] = useState({ width: 0, height: 0 });
+  const [menu, setMenu] = useState<MenuState | null>(null);
+  const openMenu = useCallback((clientX: number, clientY: number, items: MenuEntry[]) => {
+    const rect = asDom(rootRef.current)?.getBoundingClientRect();
+    setMenu({ x: clientX - (rect?.left ?? 0), y: clientY - (rect?.top ?? 0), items });
+  }, []);
   // Running, Snoozed and Archived are drawers pinned to the bottom of the sidebar; Running starts expanded, the other two collapsed.
   const [collapsed, setCollapsed] = useState<Record<string, boolean>>({ working: false, snoozed: true, settled: true });
   const firstShelf = SHELVES.find((sec) => (bySection.get(sec)?.length ?? 0) > 0);
@@ -228,6 +253,7 @@ export function InboxSidebar(props: PluginSidebarViewProps) {
   };
 
   return (
+    <View ref={rootRef} style={{ flex: 1 }} onLayout={(ev) => setSize(ev.nativeEvent.layout)}>
     <ScrollView style={{ flex: 1 }} contentContainerStyle={{ flexGrow: 1, paddingTop: 4, paddingBottom: 12 }}>
       {SECTION_ORDER.map((section) => {
         const refs = bySection.get(section) ?? [];
@@ -259,6 +285,7 @@ export function InboxSidebar(props: PluginSidebarViewProps) {
                     now={now}
                     colors={colors}
                     sweepDelay={sweeping.has(ref.id) ? Math.min(i, 8) * 35 : null}
+                    openMenu={openMenu}
                   />
                 ))}
                 {refs.length > shown.length ? (
@@ -278,6 +305,8 @@ export function InboxSidebar(props: PluginSidebarViewProps) {
         );
       })}
     </ScrollView>
+    {menu ? <MenuLayer theme={theme} colors={colors} menu={menu} size={size} onClose={() => setMenu(null)} /> : null}
+    </View>
   );
 }
 
@@ -406,6 +435,7 @@ function Row({
   now,
   colors,
   sweepDelay,
+  openMenu,
 }: {
   wsRef: WorkspaceRef;
   section: Section;
@@ -415,6 +445,7 @@ function Row({
   now: number;
   colors: Colors;
   sweepDelay: number | null;
+  openMenu: (clientX: number, clientY: number, items: MenuEntry[]) => void;
 }) {
   const { theme } = props;
   const ws = useWorkspace(wsRef);
@@ -457,18 +488,15 @@ function Row({
     };
   }, [sweepDelay, leave]);
 
-  const badge = usePullRequest(wsRef, now);
+  const badge = usePullRequest(wsRef);
   const toast = useToast();
   const copy = (text: string, done: string) => void copyToClipboard(text).then(() => toast.show(done), () => toast.error("Copy failed"));
-  const [menuOpen, setMenuOpen] = useState(false);
-  useContextMenu(ref, () => {
+  // Filled in below, once the workspace is known; read when the menu opens.
+  const menuItems = useRef<() => MenuEntry[]>(() => []);
+  useContextMenu(ref, (x, y) => {
     setSnoozeOpen(false);
-    setMenuOpen(true);
+    openMenu(x, y, menuItems.current());
   });
-  // The menu closes when the pointer leaves the row.
-  useEffect(() => {
-    if (!hovered) setMenuOpen(false);
-  }, [hovered]);
 
   if (!ws) return null;
 
@@ -480,6 +508,19 @@ function Row({
   const showActions = (hovered || expanded || snoozeOpen) && !leaving;
   const pinned = section === "pinned";
   const muted = theme.colors.foregroundMuted;
+
+  menuItems.current = () => [
+    { icon: "Copy", label: "Copy path", onPress: () => copy(ws.directory, "Path copied") },
+    ...(ws.branch ? [{ icon: "Copy", label: "Copy branch name", onPress: () => copy(ws.branch!, "Branch name copied") }] : []),
+    ...(badge ? [{ icon: "ExternalLink", label: "Open pull request", onPress: () => void openExternalUrl(badge.url) }] : []),
+    isUnread(e)
+      ? { icon: "MailOpen", label: "Mark as read", onPress: () => act([ws.id], "read") }
+      : { icon: "Mail", label: "Mark as unread", onPress: () => act([ws.id], "unread") },
+    pinned
+      ? { icon: "PinOff", label: "Unpin", onPress: () => exit("unpin") }
+      : { icon: "Pin", label: "Pin to top", onPress: () => exit("pin") },
+    { icon: "Archive", label: "Archive workspace", onPress: () => exit("purge") },
+  ];
 
   const onLayout = (ev: LayoutChangeEvent) => {
     if (!leaving) setHeight(ev.nativeEvent.layout.height);
@@ -592,25 +633,6 @@ function Row({
             }}
           />
         ) : null}
-        {menuOpen ? (
-          <RowMenu
-            theme={theme}
-            colors={colors}
-            items={[
-              { icon: "Copy", label: "Copy path", onPress: () => copy(ws.directory, "Path copied") },
-              ...(ws.branch ? [{ icon: "Copy", label: "Copy branch name", onPress: () => copy(ws.branch!, "Branch name copied") }] : []),
-              ...(badge ? [{ icon: "ExternalLink", label: "Open pull request", onPress: () => void openExternalUrl(badge.url) }] : []),
-              isUnread(e)
-                ? { icon: "MailOpen", label: "Mark as read", onPress: () => act([ws.id], "read") }
-                : { icon: "Mail", label: "Mark as unread", onPress: () => act([ws.id], "unread") },
-              pinned
-                ? { icon: "PinOff", label: "Unpin", onPress: () => exit("unpin") }
-                : { icon: "Pin", label: "Pin to top", onPress: () => exit("pin") },
-              { icon: "Archive", label: "Archive workspace", onPress: () => exit("purge") },
-            ]}
-            onDone={() => setMenuOpen(false)}
-          />
-        ) : null}
       </Animated.View>
     </Animated.View>
   );
@@ -669,35 +691,85 @@ interface MenuEntry {
   onPress: () => void;
 }
 
-/** Right-click menu: a short list under the row. Only actions that work without extra UI (no rename, labels, or multi-select). */
-function RowMenu({ theme, colors, items, onDone }: { theme: PluginTheme; colors: Colors; items: MenuEntry[]; onDone: () => void }) {
-  const v = useMountAnim(140);
+interface MenuState {
+  /** Position inside the sidebar, where the right-click happened. */
+  x: number;
+  y: number;
+  items: MenuEntry[];
+}
+
+const MENU_W = 210;
+const MENU_ITEM_H = 30;
+
+/** Right-click menu: floats over the list at the click, kept inside the sidebar. A click anywhere else, Escape or another right-click closes it. */
+function MenuLayer({
+  theme,
+  colors,
+  menu,
+  size,
+  onClose,
+}: {
+  theme: PluginTheme;
+  colors: Colors;
+  menu: MenuState;
+  size: { width: number; height: number };
+  onClose: () => void;
+}) {
+  const v = useMountAnim(120);
+  const backdrop = useRef<View | null>(null);
+  useEffect(() => {
+    if (Platform.OS !== "web") return;
+    const away = asDom(backdrop.current);
+    const doc = asDom(typeof document === "undefined" ? null : document);
+    const swallow = (ev: DomEvent) => {
+      ev.preventDefault();
+      onClose();
+    };
+    const escape = (ev: DomEvent) => {
+      if (ev.key === "Escape") onClose();
+    };
+    away?.addEventListener("contextmenu", swallow);
+    doc?.addEventListener("keydown", escape);
+    return () => {
+      away?.removeEventListener("contextmenu", swallow);
+      doc?.removeEventListener("keydown", escape);
+    };
+  }, [onClose]);
+  const height = menu.items.length * MENU_ITEM_H + 10;
+  const left = Math.max(6, Math.min(menu.x, size.width - MENU_W - 6));
+  const top = Math.max(6, Math.min(menu.y, size.height - height - 6));
   return (
-    <Animated.View
-      style={{
-        opacity: v,
-        marginHorizontal: 4,
-        marginBottom: 6,
-        padding: 4,
-        borderRadius: 8,
-        borderWidth: 1,
-        borderColor: theme.colors.border,
-        backgroundColor: theme.colors.surface1,
-      }}
-    >
-      {items.map((it) => (
-        <MenuItem
-          key={it.label}
-          theme={theme}
-          colors={colors}
-          item={it}
-          onPress={() => {
-            onDone();
-            it.onPress();
-          }}
-        />
-      ))}
-    </Animated.View>
+    <>
+      <Pressable ref={backdrop} accessibilityLabel="Close menu" onPress={onClose} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }} />
+      <Animated.View
+        style={{
+          position: "absolute",
+          left,
+          top,
+          width: MENU_W,
+          opacity: v,
+          padding: 4,
+          borderRadius: 10,
+          borderWidth: 1,
+          borderColor: theme.colors.border,
+          backgroundColor: theme.colors.surface1,
+          boxShadow: "0 8px 24px rgba(0,0,0,0.25)",
+        }}
+      >
+        {menu.items.map((it) => (
+          <MenuItem
+            key={it.label}
+            theme={theme}
+            colors={colors}
+            item={it}
+            onPress={() => {
+              onClose();
+              it.onPress();
+            }}
+          />
+        ))}
+      </Animated.View>
+    </>
   );
 }
 
