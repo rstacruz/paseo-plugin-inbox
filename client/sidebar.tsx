@@ -47,6 +47,8 @@ const SHELVES: readonly Section[] = ["working", "snoozed", "settled"];
 const FONT = { title: 14, meta: 12, section: 13, chip: 12 };
 /** Fixed height for the first line, so swapping status text and hover buttons keeps the row height. */
 const LINE1_H = 28;
+/** GitHub's merged-PR purple (not the theme accent, which reads as gold in some themes). */
+const PR_MERGED = "#a371f7";
 const ACTION_BOX = 24;
 const CHIP_H = 30;
 
@@ -450,8 +452,8 @@ function EmptyInbox({ theme }: { theme: PluginTheme }) {
 }
 
 /**
- * One row = a t3code card: the first line has the project name (with a pin icon when pinned) and the status on the right; the second line is the title.
- * On hover the status is replaced by two icons: snooze and done (Archived shows move to inbox; Snoozed shows wake now).
+ * One row = a t3code card: the first line has the title (with a pin icon when pinned) and the status on the right; the second line has the project on the left and the PR on the right.
+ * Everything opens the workspace except the PR chip (opens it on the forge) and the pin / hover buttons. On hover the status is replaced by two icons: snooze and done (Archived shows move to inbox; Snoozed shows wake now).
  */
 function Row({
   wsRef,
@@ -535,6 +537,8 @@ function Row({
   const showActions = (hovered || expanded || snoozeOpen) && !leaving;
   const pinned = section === "pinned";
   const muted = theme.colors.foregroundMuted;
+  const open = () => props.navigation.openWorkspace(wsRef);
+  const toggleExpanded = () => setExpanded((v) => !v);
 
   menuItems.current = () => [
     { icon: "Copy", label: "Copy path", onPress: () => copy(ws.directory, "Path copied") },
@@ -568,20 +572,24 @@ function Row({
   } else if (status) {
     const c = toneColor(theme, status.tone);
     slot = (
-      <View style={{ flexDirection: "row", alignItems: "center", gap: 4, paddingHorizontal: 4 }}>
+      <Pressable accessibilityRole="button" accessibilityLabel={title} onPress={open} onLongPress={toggleExpanded} style={{ flexDirection: "row", alignItems: "center", gap: 4, paddingHorizontal: 4 }}>
         {status.spin ? <Spinning name={status.icon} color={c} /> : <Icon name={status.icon} size={13} color={c} />}
         <Text style={{ color: c, fontSize: FONT.meta, fontWeight: "500" }}>{status.text}</Text>
-      </View>
+      </Pressable>
     );
   } else if (section === "snoozed" && e?.snoozedUntil) {
     slot = (
-      <View style={{ flexDirection: "row", alignItems: "center", gap: 4, paddingHorizontal: 4 }}>
+      <Pressable accessibilityRole="button" accessibilityLabel={title} onPress={open} onLongPress={toggleExpanded} style={{ flexDirection: "row", alignItems: "center", gap: 4, paddingHorizontal: 4 }}>
         <Icon name="AlarmClock" size={13} color={muted} />
         <Text style={{ color: muted, fontSize: FONT.meta }}>{snoozeWakeLabel(e.snoozedUntil, now)}</Text>
-      </View>
+      </Pressable>
     );
   } else {
-    slot = <Text style={{ color: muted, fontSize: FONT.meta, paddingHorizontal: 4 }}>{relativeTime(activityTime(ws, e), now)}</Text>;
+    slot = (
+      <Pressable accessibilityRole="button" accessibilityLabel={title} onPress={open} onLongPress={toggleExpanded} style={{ paddingHorizontal: 4 }}>
+        <Text style={{ color: muted, fontSize: FONT.meta }}>{relativeTime(activityTime(ws, e), now)}</Text>
+      </Pressable>
+    );
   }
 
   return (
@@ -609,7 +617,7 @@ function Row({
             webTransition,
           ]}
         >
-          {/* First line: pin + project name, status / action buttons on the right (buttons sit outside the row Pressable so hover isn't lost). */}
+          {/* First line: pin + title, status / action buttons on the right (buttons sit outside the row Pressables so hover isn't lost). Read and running titles are dimmed (t3code's recede). */}
           <View style={{ flexDirection: "row", alignItems: "center", paddingLeft: 10, paddingRight: 4, paddingTop: 2, height: LINE1_H }}>
             {pinned ? (
               <IconButton theme={theme} hoverBg={colors.active} icon="Pin" label="Unpin" size={12} box={20} onPress={() => exit("unpin")} />
@@ -617,37 +625,39 @@ function Row({
             <Pressable
               accessibilityRole="button"
               accessibilityLabel={title}
-              onPress={() => props.navigation.openWorkspace(wsRef)}
-              onLongPress={() => setExpanded((v) => !v)}
+              onPress={open}
+              onLongPress={toggleExpanded}
               style={{ flex: 1, minWidth: 0, alignSelf: "stretch", justifyContent: "center" }}
+            >
+              <Text
+                numberOfLines={1}
+                style={{
+                  color: theme.colors.foreground,
+                  opacity: section === "working" ? 0.7 : faded ? 0.75 : 1,
+                  fontSize: FONT.title,
+                  fontWeight: faded ? "400" : "500",
+                }}
+              >
+                {title}
+              </Text>
+            </Pressable>
+            <View style={{ flexDirection: "row", alignItems: "center", height: LINE1_H }}>{slot}</View>
+          </View>
+          {/* Second line: project on the left (opens the workspace, stretching to the PR chip) and the PR on the right (opens it on the forge). */}
+          <View style={{ flexDirection: "row", alignItems: "center", paddingLeft: 10, paddingBottom: 6 }}>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={title}
+              onPress={open}
+              onLongPress={toggleExpanded}
+              style={{ flex: 1, minWidth: 0, justifyContent: "center" }}
             >
               <Text numberOfLines={1} style={{ color: muted, fontSize: FONT.meta, opacity: section === "working" ? 0.7 : 1 }}>
                 {ws.projectDisplayName}
               </Text>
             </Pressable>
-            <View style={{ flexDirection: "row", alignItems: "center", height: LINE1_H }}>{slot}</View>
+            {badge ? <PullRequestChip theme={theme} badge={badge} /> : null}
           </View>
-          {/* Second line: title. Read and running rows are dimmed (t3code's recede). */}
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={title}
-            onPress={() => props.navigation.openWorkspace(wsRef)}
-            onLongPress={() => setExpanded((v) => !v)}
-            style={{ paddingLeft: 10, paddingRight: 10, paddingBottom: badge ? 2 : 7 }}
-          >
-            <Text
-              numberOfLines={1}
-              style={{
-                color: theme.colors.foreground,
-                opacity: section === "working" ? 0.7 : faded ? 0.75 : 1,
-                fontSize: FONT.title,
-                fontWeight: faded ? "400" : "500",
-              }}
-            >
-              {title}
-            </Text>
-          </Pressable>
-          {badge ? <PullRequestLine theme={theme} badge={badge} /> : null}
         </View>
         {snoozeOpen ? (
           <SnoozeChips
@@ -681,18 +691,19 @@ function Spinning({ name, color }: { name: string; color: string }) {
   );
 }
 
-/** Third row line: the pull request's state icon, number and CI result; clicking opens it on the forge. */
-function PullRequestLine({ theme, badge }: { theme: PluginTheme; badge: PullRequestBadge }) {
+/** Second-line right chip: the pull request's state icon, number and CI result; clicking opens it on the forge. Padding reaches the row's right edge, so the area right of the number is part of the chip. */
+function PullRequestChip({ theme, badge }: { theme: PluginTheme; badge: PullRequestBadge }) {
   const muted = theme.colors.foregroundMuted;
+  const color = badgeColor(theme, badge.tone);
   return (
     <Pressable
       accessibilityRole="link"
       accessibilityLabel={`Pull request ${badge.number ?? ""}`.trim()}
       onPress={() => void openExternalUrl(badge.url)}
-      style={{ flexDirection: "row", alignItems: "center", gap: 6, paddingLeft: 10, paddingRight: 10, paddingBottom: 7, alignSelf: "flex-start" }}
+      style={{ flexDirection: "row", alignItems: "center", gap: 4, paddingLeft: 8, paddingRight: 10, paddingTop: 2, paddingBottom: 2 }}
     >
-      <Icon name={badge.icon} size={13} color={badgeColor(theme, badge.tone)} />
-      {badge.number != null ? <Text style={{ color: muted, fontSize: FONT.meta }}>{badge.number}</Text> : null}
+      <Icon name={badge.icon} size={13} color={color} />
+      {badge.number != null ? <Text style={{ color: badge.tone === "merged" ? color : muted, fontSize: FONT.meta }}>{badge.number}</Text> : null}
       {badge.checks ? (
         <>
           <Text style={{ color: muted, fontSize: FONT.meta }}>·</Text>
@@ -708,7 +719,7 @@ function badgeColor(theme: PluginTheme, tone: BadgeTone): string {
   if (tone === "success") return c.statusSuccess;
   if (tone === "failure") return c.statusDanger;
   if (tone === "pending") return c.statusWarning;
-  if (tone === "merged") return c.accent;
+  if (tone === "merged") return PR_MERGED;
   return c.foregroundMuted;
 }
 
