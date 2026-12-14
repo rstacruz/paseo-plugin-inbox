@@ -1,7 +1,7 @@
 // Plugin server: listens in the daemon for turn finished / waiting for approval / started running, keeps inbox state and pushes it to every client.
 // Inbox state lives in the plugin's own file; the "purge" action is the only path that writes Paseo (workspace archive).
 import type { PluginServerContext } from "@getpaseo/plugin/server";
-import { actionRpc, stateSubscription } from "./shared/contract";
+import { actionRpc, prefsSettings, stateSubscription } from "./shared/contract";
 import { applyOp, onAttention, onSnoozeTick, onTurnStart } from "./shared/inbox";
 import { InboxStore } from "./server/store";
 
@@ -18,6 +18,8 @@ function workspaceOf(agent: HookAgent): string | null {
 }
 
 export default function contribute(server: PluginServerContext) {
+  // Device-scoped prefs (the sidebar's host filter); the host stores and serves them.
+  server.registerSettings(prefsSettings);
   const store = new InboxStore();
   const cleanups: Array<() => void> = [];
 

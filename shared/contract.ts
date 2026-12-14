@@ -1,5 +1,5 @@
 // Contract between the client and the plugin server. Inbox state lives on the server in the plugin's own data file; "purge" is the only op that writes Paseo's archive.
-import { defineRpc, defineSubscription } from "@getpaseo/plugin";
+import { defineRpc, defineSettings, defineSubscription } from "@getpaseo/plugin";
 import { z } from "zod";
 
 export const entrySchema = z.object({
@@ -40,3 +40,8 @@ export const actionRpc = defineRpc({
   }),
   output: z.object({ ok: z.boolean() }),
 });
+
+/** Per-device sidebar preferences, like the default sidebar's Display sheet. `hostId` null means all hosts. */
+export const prefsSchema = z.object({ hostId: z.string().nullable() });
+export type Prefs = z.infer<typeof prefsSchema>;
+export const prefsSettings = defineSettings({ id: "preferences", scope: "device", version: 1, schema: prefsSchema });

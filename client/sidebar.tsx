@@ -5,9 +5,9 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Animated, Easing, Platform, Pressable, Text, TextInput, View, type LayoutChangeEvent } from "react-native";
 import type { PluginSidebarViewProps, WorkspaceRef } from "@getpaseo/plugin/client";
 import { copyText as copyToClipboard, Icon, ScrollView, useToast } from "@getpaseo/plugin/client/ui";
-import { openExternalUrl, usePaseo, useRpc, useSubscription, useWorkspace, useWorkspaces } from "@getpaseo/plugin/client";
+import { openExternalUrl, useHosts, usePaseo, useRpc, useSettings, useSubscription, useWorkspace, useWorkspaces } from "@getpaseo/plugin/client";
 import type { PluginTheme } from "@getpaseo/plugin";
-import { actionRpc, stateSubscription, type InboxOp, type InboxStateMap } from "../shared/contract";
+import { actionRpc, prefsSettings, stateSubscription, type InboxOp, type InboxStateMap } from "../shared/contract";
 import {
   SECTION_ORDER,
   type Section,
@@ -227,7 +227,27 @@ export function InboxSidebar(props: PluginSidebarViewProps) {
     };
   }, [activeId, activeUnread, act]);
 
+  // Host filter (like the default sidebar's Display sheet): chips above the list when more than one host is configured, persisted per device.
+  const hosts = useHosts();
+  const prefs = useSettings(prefsSettings);
+  const [hostId, setHostId] = useState<string | null>(null);
+  const pickedHost = useRef(false);
+  const adoptedPrefs = useRef(false);
+  useEffect(() => {
+    if (adoptedPrefs.current || prefs.status !== "ready") return;
+    adoptedPrefs.current = true;
+    if (!pickedHost.current) setHostId(prefs.values.hostId);
+  }, [prefs]);
+  const pickHost = (id: string | null) => {
+    pickedHost.current = true;
+    setHostId(id);
+    if (prefs.status === "ready") void prefs.save({ hostId: id }, prefs.revision);
+  };
+  // A saved host that no longer exists (removed host) falls back to all hosts.
+  const activeHost = hostId != null && (hosts.length === 0 || hosts.some((h) => h.serverId === hostId)) ? hostId : null;
+
   const groups = useWorkspaces({
+    hosts: activeHost ? [activeHost] : undefined,
     where: isListed,
     groupBy: (ws) => sectionOf(ws, state[ws.id], undefined, now),
     orderBy: (a, b) => {
@@ -281,9 +301,23 @@ export function InboxSidebar(props: PluginSidebarViewProps) {
     return <PurgeButton theme={theme} colors={colors} count={ids.length} onPurge={() => act(ids, "purge")} />;
   };
 
+  const hostLabel = hosts.find((h) => h.serverId === activeHost)?.label;
+  const visibleTotal = [...bySection.values()].reduce((n, refs) => n + refs.length, 0);
+
   return (
     <View ref={rootRef} style={{ flex: 1 }} onLayout={(ev) => setSize(ev.nativeEvent.layout)}>
     <ScrollView style={{ flex: 1 }} contentContainerStyle={{ flexGrow: 1, paddingTop: 4, paddingBottom: 12 }}>
+      {hosts.length > 1 ? (
+        <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6, paddingHorizontal: 12, paddingTop: 2, paddingBottom: 4 }}>
+          <HostChip theme={theme} colors={colors} label="All hosts" selected={activeHost == null} onPress={() => pickHost(null)} />
+          {hosts.map((h) => (
+            <HostChip key={h.serverId} theme={theme} colors={colors} label={h.label} online={h.status === "online"} selected={activeHost === h.serverId} onPress={() => pickHost(h.serverId)} />
+          ))}
+        </View>
+      ) : null}
+      {activeHost != null && visibleTotal === 0 ? (
+        <Text style={{ color: theme.colors.foregroundMuted, fontSize: FONT.meta, paddingHorizontal: 12, paddingVertical: 4 }}>No agents on {hostLabel ?? "this host"}</Text>
+      ) : null}
       {SECTION_ORDER.map((section) => {
         const refs = bySection.get(section) ?? [];
         if (refs.length === 0 && section !== "inbox") return null;
@@ -336,6 +370,53 @@ export function InboxSidebar(props: PluginSidebarViewProps) {
     </ScrollView>
     {menu ? <MenuLayer theme={theme} colors={colors} menu={menu} size={size} onClose={() => setMenu(null)} /> : null}
     </View>
+  );
+}
+
+/** Host filter chip: selected is filled with the active overlay; the dot is green only while the host is online. */
+function HostChip({
+  theme,
+  colors,
+  label,
+  online,
+  selected,
+  onPress,
+}: {
+  theme: PluginTheme;
+  colors: Colors;
+  label: string;
+  online?: boolean;
+  selected: boolean;
+  onPress: () => void;
+}) {
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={`Host: ${label}`}
+      accessibilityState={{ selected }}
+      onPress={onPress}
+      style={[
+        {
+          flexDirection: "row",
+          alignItems: "center",
+          gap: 6,
+          height: 26,
+          paddingHorizontal: 10,
+          borderRadius: 999,
+          borderWidth: 1,
+          borderColor: theme.colors.border,
+          backgroundColor: selected ? colors.active : "transparent",
+        },
+        webTransition,
+      ]}
+    >
+      {online != null ? (
+        <View style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: online ? theme.colors.statusSuccess : theme.colors.foregroundMuted, opacity: online ? 1 : 0.5 }} />
+      ) : null}
+      <Text numberOfLines={1} style={{ color: selected ? theme.colors.foreground : theme.colors.foregroundMuted, fontSize: FONT.chip, fontWeight: selected ? "600" : "400" }}>
+        {label}
+      </Text>
+    </Pressable>
   );
 }
 
