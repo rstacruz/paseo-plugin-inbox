@@ -41,7 +41,7 @@ export const actionRpc = defineRpc({
   output: z.object({ ok: z.boolean() }),
 });
 
-/** Per-device sidebar preferences, like the default sidebar's Display sheet. `hostId` null means all hosts. */
+/** Per-device sidebar preferences, like the default sidebar's Display sheet. `hostId` null means all hosts. Device scope is client-owned: registered by the sidebar's useSettings(), not on the server. */
 export const prefsSchema = z.object({ hostId: z.string().nullable() });
 export type Prefs = z.infer<typeof prefsSchema>;
 export const prefsSettings = defineSettings({ id: "preferences", scope: "device", version: 1, schema: prefsSchema });
