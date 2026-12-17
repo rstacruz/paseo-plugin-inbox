@@ -791,9 +791,8 @@ function Spinning({ name, color }: { name: string; color: string }) {
   );
 }
 
-/** Second-line right chip: the pull request's state icon, number and CI result; clicking opens it on the forge. Padding reaches the row's right edge, so the area right of the number is part of the chip. */
+/** Second-line right chip: the pull request's state icon and number in the state colour, plus a failure icon only when checks fail; clicking opens it on the forge. Padding reaches the row's right edge, so the area right of the number is part of the chip. */
 function PullRequestChip({ theme, badge }: { theme: PluginTheme; badge: PullRequestBadge }) {
-  const muted = theme.colors.foregroundMuted;
   const color = badgeColor(theme, badge.tone);
   return (
     <Pressable
@@ -803,13 +802,8 @@ function PullRequestChip({ theme, badge }: { theme: PluginTheme; badge: PullRequ
       style={{ flexDirection: "row", alignItems: "center", gap: 4, paddingLeft: 8, paddingRight: 10, paddingTop: 2, paddingBottom: 2 }}
     >
       <Icon name={badge.icon} size={13} color={color} />
-      {badge.number != null ? <Text style={{ color: badge.tone === "merged" ? color : muted, fontSize: FONT.meta }}>{badge.number}</Text> : null}
-      {badge.checks ? (
-        <>
-          <Text style={{ color: muted, fontSize: FONT.meta }}>·</Text>
-          <Icon name={badge.checks.icon} size={13} color={badgeColor(theme, badge.checks.tone)} />
-        </>
-      ) : null}
+      {badge.number != null ? <Text style={{ color, fontSize: FONT.meta }}>{badge.number}</Text> : null}
+      {badge.checks?.tone === "failure" ? <Icon name={badge.checks.icon} size={13} color={badgeColor(theme, badge.checks.tone)} /> : null}
     </Pressable>
   );
 }
