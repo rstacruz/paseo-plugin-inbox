@@ -94,6 +94,7 @@ function ws(over: Partial<PluginWorkspaceSnapshot> = {}): PluginWorkspaceSnapsho
 // 8. Status: needs you comes first; finished and unread shows Done; read shows none
 {
   assert.equal(rowStatus(ws({ status: "needs_input" }), undefined, "inbox", T0)?.text, "Needs you");
+  assert.equal(rowStatus(ws({ status: "running", statusEnteredAt: iso(T0 - 29_000) }), undefined, "working", T0)?.text, "29s");
   const e = onAttention({}, "finished", T0);
   assert.equal(rowStatus(ws(), e, "inbox", T0)?.text, "Done");
   assert.equal(rowStatus(ws(), applyOp(e, "read", T0 + 1), "inbox", T0 + 1), null);

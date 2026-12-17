@@ -272,7 +272,7 @@ export function rowStatus(
   if (ws.status === "needs_input") return { text: "Needs you", tone: "approval", icon: "MessageCircleQuestion" };
   if (section === "working" || ws.status === "running") {
     const since = ms(ws.statusEnteredAt);
-    return { text: `Running ${elapsedLabel(since, now)}`.trim(), tone: "working", icon: "LoaderCircle", spin: true };
+    return { text: elapsedLabel(since, now), tone: "working", icon: "LoaderCircle", spin: true };
   }
   if (ws.status === "failed") return { text: "Failed", tone: "failed", icon: "CircleAlert" };
   if (e?.woke && isUnread(e)) return { text: "Woke", tone: "woke", icon: "AlarmClock" };
