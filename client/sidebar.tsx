@@ -47,8 +47,8 @@ const SHELVES: readonly Section[] = ["working", "snoozed", "settled"];
 const FONT = { title: 14, meta: 12, section: 13, chip: 12 };
 /** Fixed height for the first line, so swapping status text and hover buttons keeps the row height. */
 const LINE1_H = 28;
-/** GitHub's merged-PR purple (not the theme accent, which reads as gold in some themes). */
-const PR_MERGED = "#a371f7";
+/** GitHub's merged-PR purple (not the theme accent, which reads as gold in some themes); also tags the host under rows in All hosts mode. */
+const VIOLET = "#a371f7";
 const ACTION_BOX = 24;
 const CHIP_H = 30;
 
@@ -302,6 +302,9 @@ export function InboxSidebar(props: PluginSidebarViewProps) {
   };
 
   const hostLabel = hosts.find((h) => h.serverId === activeHost)?.label;
+  // In All hosts mode each row shows which host it belongs to.
+  const showHost = hosts.length > 1 && activeHost == null;
+  const hostLabels = useMemo(() => new Map(hosts.map((h) => [h.serverId, h.label])), [hosts]);
   const visibleTotal = [...bySection.values()].reduce((n, refs) => n + refs.length, 0);
 
   return (
@@ -348,6 +351,7 @@ export function InboxSidebar(props: PluginSidebarViewProps) {
                     now={now}
                     colors={colors}
                     sweepDelay={sweeping.has(ref.id) ? Math.min(i, 8) * 35 : null}
+                    hostLabel={showHost ? (hostLabels.get(ref.hostId) ?? ref.hostId) : null}
                     openMenu={openMenu}
                   />
                 ))}
@@ -534,7 +538,8 @@ function EmptyInbox({ theme }: { theme: PluginTheme }) {
 
 /**
  * One row = a t3code card: the first line has the title (with a pin icon when pinned) and the status on the right; the second line has the project on the left and the PR on the right.
- * Everything opens the workspace except the PR chip (opens it on the forge) and the pin / hover buttons. On hover the status is replaced by two icons: snooze and done (Archived shows move to inbox; Snoozed shows wake now).
+ * In All hosts mode the host name sits in purple under the project. Everything opens the workspace except the PR chip (opens it on the forge) and the pin / hover buttons.
+ * On hover the status is replaced by two icons: snooze and done (Archived shows move to inbox; Snoozed shows wake now).
  */
 function Row({
   wsRef,
@@ -545,6 +550,7 @@ function Row({
   now,
   colors,
   sweepDelay,
+  hostLabel,
   openMenu,
 }: {
   wsRef: WorkspaceRef;
@@ -555,6 +561,8 @@ function Row({
   now: number;
   colors: Colors;
   sweepDelay: number | null;
+  /** Host name under the project; null unless in All hosts mode. */
+  hostLabel: string | null;
   openMenu: (clientX: number, clientY: number, items: MenuEntry[]) => void;
 }) {
   const { theme } = props;
@@ -724,8 +732,8 @@ function Row({
             </Pressable>
             <View style={{ flexDirection: "row", alignItems: "center", height: LINE1_H }}>{slot}</View>
           </View>
-          {/* Second line: project on the left (opens the workspace, stretching to the PR chip) and the PR on the right (opens it on the forge). */}
-          <View style={{ flexDirection: "row", alignItems: "center", paddingLeft: 10, paddingBottom: 6 }}>
+          {/* Second line: project on the left (opens the workspace, stretching to the PR chip) and the PR on the right (opens it on the forge). In All hosts mode the host sits under the project. */}
+          <View style={{ flexDirection: "row", alignItems: hostLabel ? "flex-start" : "center", paddingLeft: 10, paddingBottom: 6 }}>
             <Pressable
               accessibilityRole="button"
               accessibilityLabel={title}
@@ -736,6 +744,11 @@ function Row({
               <Text numberOfLines={1} style={{ color: muted, fontSize: FONT.meta, opacity: section === "working" ? 0.7 : 1 }}>
                 {ws.projectDisplayName}
               </Text>
+              {hostLabel ? (
+                <Text numberOfLines={1} style={{ color: VIOLET, fontSize: FONT.meta, marginTop: 1 }}>
+                  {hostLabel}
+                </Text>
+              ) : null}
             </Pressable>
             {badge ? <PullRequestChip theme={theme} badge={badge} /> : null}
           </View>
@@ -800,7 +813,7 @@ function badgeColor(theme: PluginTheme, tone: BadgeTone): string {
   if (tone === "success") return c.statusSuccess;
   if (tone === "failure") return c.statusDanger;
   if (tone === "pending") return c.statusWarning;
-  if (tone === "merged") return PR_MERGED;
+  if (tone === "merged") return VIOLET;
   return c.foregroundMuted;
 }
 
