@@ -741,13 +741,19 @@ function Row({
               onLongPress={toggleExpanded}
               style={{ flex: 1, minWidth: 0, justifyContent: "center" }}
             >
-              <Text numberOfLines={1} style={{ color: muted, fontSize: FONT.meta, opacity: section === "working" ? 0.7 : 1 }}>
-                {ws.projectDisplayName}
-              </Text>
-              {hostLabel ? (
-                <Text numberOfLines={1} style={{ color: muted, fontSize: FONT.meta, opacity: 0.7, marginTop: 1 }}>
-                  {hostLabel}
+              <View style={{ flexDirection: "row", alignItems: "center", gap: 4, opacity: section === "working" ? 0.7 : 1 }}>
+                <Icon name="Folder" size={12} color={muted} />
+                <Text numberOfLines={1} style={{ flexShrink: 1, color: muted, fontSize: FONT.meta }}>
+                  {ws.projectDisplayName}
                 </Text>
+              </View>
+              {hostLabel ? (
+                <View style={{ flexDirection: "row", alignItems: "center", gap: 4, marginTop: 1, opacity: 0.7 }}>
+                  <Icon name="Server" size={12} color={muted} />
+                  <Text numberOfLines={1} style={{ flexShrink: 1, color: muted, fontSize: FONT.meta }}>
+                    {hostLabel}
+                  </Text>
+                </View>
               ) : null}
             </Pressable>
             {badge ? <PullRequestChip theme={theme} badge={badge} /> : null}
