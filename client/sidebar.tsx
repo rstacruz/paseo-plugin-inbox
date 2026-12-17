@@ -47,8 +47,8 @@ const SHELVES: readonly Section[] = ["working", "snoozed", "settled"];
 const FONT = { title: 14, meta: 12, section: 13, chip: 12 };
 /** Fixed height for the first line, so swapping status text and hover buttons keeps the row height. */
 const LINE1_H = 28;
-/** GitHub's merged-PR purple (not the theme accent, which reads as gold in some themes); also tags the host under rows in All hosts mode. */
-const VIOLET = "#a371f7";
+/** GitHub's merged-PR purple (not the theme accent, which reads as gold in some themes). */
+const PR_MERGED = "#a371f7";
 const ACTION_BOX = 24;
 const CHIP_H = 30;
 
@@ -538,7 +538,7 @@ function EmptyInbox({ theme }: { theme: PluginTheme }) {
 
 /**
  * One row = a t3code card: the first line has the title (with a pin icon when pinned) and the status on the right; the second line has the project on the left and the PR on the right.
- * In All hosts mode the host name sits in purple under the project. Everything opens the workspace except the PR chip (opens it on the forge) and the pin / hover buttons.
+ * In All hosts mode the host name sits in muted grey under the project. Everything opens the workspace except the PR chip (opens it on the forge) and the pin / hover buttons.
  * On hover the status is replaced by two icons: snooze and done (Archived shows move to inbox; Snoozed shows wake now).
  */
 function Row({
@@ -745,7 +745,7 @@ function Row({
                 {ws.projectDisplayName}
               </Text>
               {hostLabel ? (
-                <Text numberOfLines={1} style={{ color: VIOLET, fontSize: FONT.meta, marginTop: 1 }}>
+                <Text numberOfLines={1} style={{ color: muted, fontSize: FONT.meta, opacity: 0.7, marginTop: 1 }}>
                   {hostLabel}
                 </Text>
               ) : null}
@@ -813,7 +813,7 @@ function badgeColor(theme: PluginTheme, tone: BadgeTone): string {
   if (tone === "success") return c.statusSuccess;
   if (tone === "failure") return c.statusDanger;
   if (tone === "pending") return c.statusWarning;
-  if (tone === "merged") return VIOLET;
+  if (tone === "merged") return PR_MERGED;
   return c.foregroundMuted;
 }
 
