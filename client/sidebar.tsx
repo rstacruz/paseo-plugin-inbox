@@ -58,8 +58,8 @@ const ROW_MENU_RIGHT = 4;
 const ROW_MENU_BOTTOM = 2;
 /** Title-line meta right inset, so the pin/status line up over the menu icon. */
 const META_RIGHT_INSET = (ROW_MENU_SIZE - ROW_MENU_ICON_SIZE) / 2;
-/** Right inset on the second line so the PR chip stays left of the menu button. */
-const ROW_BOTTOM_RIGHT_INSET = ROW_MENU_RIGHT + ROW_MENU_SIZE + 4;
+/** Right inset on the second line so the PR chip sits close to the menu button. */
+const ROW_BOTTOM_RIGHT_INSET = ROW_MENU_RIGHT + ROW_MENU_SIZE + 2;
 /** Menu button top: stacked just under the title line, like Sideboard's row menu. */
 const ROW_MENU_TOP = LINE1_H - 2;
 /** Minimum row height so the menu button fits below the title line. */
@@ -826,7 +826,7 @@ function RowMenuButton({
       ref={ref}
       accessibilityRole="button"
       accessibilityLabel={label}
-      hitSlop={{ left: 8, right: 4, bottom: 4 }}
+      hitSlop={{ right: 4, bottom: 4 }}
       onPress={(event) => {
         if (Platform.OS === "web") {
           const rect = asDom(ref.current)?.getBoundingClientRect();
@@ -881,10 +881,10 @@ function PullRequestChip({ theme, badge }: { theme: PluginTheme; badge: PullRequ
       accessibilityRole="link"
       accessibilityLabel={`Pull request ${badge.number ?? ""}`.trim()}
       onPress={() => void openExternalUrl(badge.url)}
-      style={{ flexDirection: "row", alignItems: "center", gap: 4, paddingLeft: 8, paddingRight: 10, paddingTop: 2, paddingBottom: 2 }}
+      style={{ flexDirection: "row", alignItems: "center", gap: 4, paddingLeft: 8, paddingRight: 4, paddingTop: 2, paddingBottom: 2 }}
     >
       <Icon name={badge.icon} size={13} color={color} />
-      {badge.number != null ? <Text style={{ color, fontSize: FONT.meta }}>{badge.number}</Text> : null}
+      {badge.number != null ? <Text style={{ color, fontSize: FONT.meta, lineHeight: 16 }}>{badge.number}</Text> : null}
       {badge.checks?.tone === "failure" ? <Icon name={badge.checks.icon} size={13} color={badgeColor(theme, badge.checks.tone)} /> : null}
     </Pressable>
   );

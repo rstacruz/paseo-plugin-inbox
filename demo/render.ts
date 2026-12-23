@@ -372,7 +372,7 @@ function renderPrChip(badge: PullRequestBadge) {
   const number = badge.number != null ? `<span>${badge.number}</span>` : "";
   const check =
     badge.checks?.tone === "failure"
-      ? `<span class="pr-check">${icon(badge.checks.icon, 13)}</span>`
+      ? `<span class="pr-check tone-${badge.checks.tone}">${icon(badge.checks.icon, 13)}</span>`
       : "";
   const label = `Pull request ${badge.number ?? ""}`.trim();
   return `<span class="pr-chip tone-${badge.tone}" role="link" title="${esc(label)}" aria-label="${esc(label)}">${icon(badge.icon, 13)}${number}${check}</span>`;
@@ -631,7 +631,7 @@ const PANEL_CSS = `
     color: var(--muted); background: transparent; border: 0; padding: 0; cursor: pointer;
   }
   .action-btn.selected { background: var(--active); color: var(--fg); }
-  .row-bottom { display: flex; align-items: center; padding-left: 10px; padding-right: 36px; }
+  .row-bottom { display: flex; align-items: center; padding-left: 10px; padding-right: 34px; }
   .row-bottom.has-host { align-items: flex-start; }
   .row-meta { flex: 1; min-width: 0; }
   .meta-line { display: flex; align-items: center; gap: 4px; color: var(--muted); font-size: 12px; line-height: 18px; }
@@ -645,7 +645,8 @@ const PANEL_CSS = `
     background: transparent; border: 0; padding: 0; cursor: pointer;
   }
   .row-main.hovered .row-menu, .row-main.menu-open .row-menu { color: var(--fg); }
-  .pr-chip { display: flex; align-items: center; gap: 4px; flex: 0 0 auto; padding: 2px 10px 2px 8px; font-size: 12px; line-height: 18px; }
+  .pr-chip { display: flex; align-items: center; gap: 4px; flex: 0 0 auto; padding: 2px 4px 2px 8px; font-size: 12px; line-height: 16px; }
+  .pr-chip .pr-check { display: inline-flex; align-items: center; flex: 0 0 auto; }
   .tone-success { color: var(--green); }
   .tone-pending { color: var(--amber); }
   .tone-failure { color: var(--red); }
