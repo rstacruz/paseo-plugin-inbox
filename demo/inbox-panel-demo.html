@@ -1,0 +1,305 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Inbox Panel — demo UI</title>
+<style>
+  body {
+    margin: 0; background: #080809; color: var(--fg);
+    display: flex; flex-direction: column; align-items: center;
+    padding: 24px 12px 28px;
+  }
+  .caption { margin: 14px 0 0; font-size: 11px; color: #5c5c64; }
+
+  :root {
+    color-scheme: dark;
+    --panel: #111114;
+    --border: #2a2a30;
+    --fg: #f2f2f3;
+    --muted: #9c9ca3;
+    --hover: rgba(255, 255, 255, .06);
+    --active: rgba(255, 255, 255, .10);
+    --accent: #7aa2f7;
+    --green: #3fb68b;
+    --purple: #a371f7;
+    --amber: #e3a008;
+    --red: #f85149;
+    --blue: #38bdf8;
+  }
+  * { box-sizing: border-box; }
+  .sidebar {
+    width: 420px; max-width: 100%; min-height: 760px;
+    background: var(--panel); border: 1px solid var(--border); border-radius: 16px;
+    color: var(--fg); display: flex; flex-direction: column; overflow: hidden;
+    font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  .sidebar-scroll { flex: 1; display: flex; flex-direction: column; padding-top: 4px; padding-bottom: 12px; }
+  .host-chips { display: flex; flex-wrap: wrap; gap: 6px; padding: 2px 12px 4px; }
+  .host-chip {
+    display: flex; align-items: center; gap: 6px; height: 26px; padding: 0 10px;
+    border-radius: 999px; border: 1px solid var(--border); background: transparent;
+    color: var(--muted); font-family: inherit; font-size: 12px; line-height: 1;
+  }
+  .host-chip.selected { background: var(--active); color: var(--fg); font-weight: 600; }
+  .host-chip .dot { width: 6px; height: 6px; border-radius: 3px; background: var(--muted); opacity: .5; }
+  .host-chip .dot.online { background: var(--green); opacity: 1; }
+  .section { margin-top: 8px; }
+  .section.shelf-start { margin-top: auto; padding-top: 8px; }
+  .section-head { display: flex; align-items: center; margin: 0 6px; padding-right: 4px; min-height: 28px; }
+  .section-toggle {
+    flex: 1; display: flex; align-items: center; gap: 6px; padding: 5px 4px;
+    background: transparent; border: 0; border-radius: 6px; color: var(--muted);
+    font-family: inherit; cursor: pointer; text-align: left;
+  }
+  .section-title { font-size: 13px; font-weight: 600; line-height: 18px; }
+  .section-count { font-size: 13px; line-height: 18px; }
+  .chevron { display: grid; place-items: center; transition: transform .16s; }
+  .section.collapsed .chevron { transform: rotate(-90deg); }
+  .icon-btn {
+    width: 28px; height: 28px; border-radius: 6px; display: grid; place-items: center;
+    color: var(--muted); background: transparent; border: 0; padding: 0; cursor: pointer;
+  }
+  .section-body {}
+  .row { margin: 0 6px; }
+  .row-main { border-radius: 8px; padding: 2px 0 6px; }
+  .row-main.active { background: var(--active); }
+  .row-main.hovered:not(.active) { background: var(--hover); }
+  .row-top { display: flex; align-items: center; height: 28px; padding: 2px 4px 0 10px; }
+  .row-pin { width: 20px; height: 20px; display: grid; place-items: center; color: var(--muted); flex: 0 0 auto; }
+  .row-title {
+    flex: 1; min-width: 0; font-size: 14px; line-height: 20px; font-weight: 500;
+    color: var(--fg); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .row.recede .row-title { opacity: .75; font-weight: 400; }
+  .row.working .row-title { opacity: .7; }
+  .row-slot { display: flex; align-items: center; height: 28px; flex: 0 0 auto; }
+  .status { display: flex; align-items: center; gap: 4px; padding: 0 4px; font-size: 12px; font-weight: 500; line-height: 18px; }
+  .status-ic { display: grid; place-items: center; flex: 0 0 auto; }
+  .status-ic.spin { animation: spin 1.1s linear infinite; }
+  .status.tone-muted { color: var(--muted); }
+  .time { padding: 0 4px; font-size: 12px; line-height: 18px; color: var(--muted); }
+  .row-actions { display: flex; align-items: center; gap: 2px; }
+  .action-btn {
+    width: 24px; height: 24px; border-radius: 6px; display: grid; place-items: center;
+    color: var(--muted); background: transparent; border: 0; padding: 0; cursor: pointer;
+  }
+  .action-btn.selected { background: var(--active); color: var(--fg); }
+  .row-bottom { display: flex; align-items: center; padding-left: 10px; }
+  .row-bottom.has-host { align-items: flex-start; }
+  .row-meta { flex: 1; min-width: 0; }
+  .meta-line { display: flex; align-items: center; gap: 4px; color: var(--muted); font-size: 12px; line-height: 18px; }
+  .meta-line svg { flex: 0 0 auto; }
+  .meta-line .name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .meta-line.host { opacity: .7; margin-top: 1px; }
+  .row.working .meta-line.project { opacity: .7; }
+  .pr-chip { display: flex; align-items: center; gap: 4px; flex: 0 0 auto; padding: 2px 10px 2px 8px; font-size: 12px; line-height: 18px; }
+  .tone-success { color: var(--green); }
+  .tone-pending { color: var(--amber); }
+  .tone-failure { color: var(--red); }
+  .tone-merged { color: var(--purple); }
+  .tone-muted { color: var(--muted); }
+  .tone-approval { color: var(--amber); }
+  .tone-working { color: var(--blue); }
+  .tone-failed { color: var(--red); }
+  .tone-done { color: var(--green); }
+  .tone-woke { color: var(--accent); }
+  .snooze-chips { display: flex; flex-wrap: wrap; gap: 6px; padding: 2px 8px 8px; }
+  .chip {
+    flex: 1 1 40%; height: 30px; display: flex; align-items: center; justify-content: space-between;
+    gap: 6px; padding: 0 10px; border-radius: 8px; border: 1px solid var(--border);
+    background: transparent; color: var(--muted); font-family: inherit; font-size: 12px;
+    white-space: nowrap; overflow: hidden; cursor: pointer;
+  }
+  .chip.wide { flex-basis: 100%; justify-content: center; }
+  .chip .when { opacity: .8; }
+  .chip svg { flex: 0 0 auto; }
+  .show-more { display: flex; align-items: center; justify-content: center; padding: 2px 0; }
+  .empty-inbox { display: flex; align-items: center; gap: 8px; padding: 10px 32px; color: var(--muted); font-size: 12px; }
+  .empty-inbox .empty-ic { display: grid; place-items: center; color: var(--green); }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+</style>
+</head>
+<body>
+  <aside class="sidebar" role="img" aria-label="Inbox Panel sidebar with pinned, inbox, running, snoozed and archived agents">
+    <div class="sidebar-scroll">
+      <section class="section"><div class="section-head">
+        <button class="section-toggle" type="button" aria-label="Collapse Pinned">
+          <span class="chevron"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></span>
+          <span class="section-title">Pinned</span>
+          <span class="section-count">1</span>
+        </button>
+        
+      </div><div class="section-body"><div class="row recede">
+      <div class="row-main">
+        <div class="row-top">
+          <span class="row-pin" title="Unpin" aria-label="Unpin"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 17v5"/><path d="M9 10.6a2 2 0 0 1-1 1.7V15h8v-2.7a2 2 0 0 1-1-1.7L14 5h1V3H9v2h1z"/></svg></span>
+          <span class="row-title">Release checklist for v2.4</span>
+          <div class="row-slot"><span class="time">2h</span></div>
+        </div>
+        <div class="row-bottom">
+          <div class="row-meta">
+            <div class="meta-line project"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/></svg><span class="name">web-app</span></div>
+            
+          </div>
+          
+        </div>
+      </div>
+      
+    </div></div></section>
+<section class="section"><div class="section-head">
+        <button class="section-toggle" type="button" aria-label="Collapse Inbox">
+          <span class="chevron"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></span>
+          <span class="section-title">Inbox</span>
+          <span class="section-count">5</span>
+        </button>
+        <button class="icon-btn" type="button" title="Mark all done (archive)" aria-label="Mark all done (archive)"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 7 17l-5-5"/><path d="m22 10-7.5 7.5L13 16"/></svg></button>
+      </div><div class="section-body"><div class="row">
+      <div class="row-main active hovered">
+        <div class="row-top">
+          
+          <span class="row-title">Add rate limiting to the upload endpoint</span>
+          <div class="row-slot"><div class="row-actions"><button class="action-btn" type="button" title="Snooze" aria-label="Snooze"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg></button><button class="action-btn" type="button" title="Done (archive)" aria-label="Done (archive)"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></button></div></div>
+        </div>
+        <div class="row-bottom">
+          <div class="row-meta">
+            <div class="meta-line project"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/></svg><span class="name">api-server</span></div>
+            
+          </div>
+          <span class="pr-chip tone-success" role="link" title="Pull request 128" aria-label="Pull request 128"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="18" r="3"/><circle cx="6" cy="6" r="3"/><path d="M13 6h3a2 2 0 0 1 2 2v7"/><line x1="6" x2="6" y1="9" y2="21"/></svg><span>128</span></span>
+        </div>
+      </div>
+      
+    </div>
+<div class="row">
+      <div class="row-main">
+        <div class="row-top">
+          
+          <span class="row-title">Approve migration for the orders table</span>
+          <div class="row-slot"><span class="status tone-approval"><span class="status-ic"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><path d="M12 17h.01"/></svg></span><span>Needs you</span></span></div>
+        </div>
+        <div class="row-bottom">
+          <div class="row-meta">
+            <div class="meta-line project"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/></svg><span class="name">api-server</span></div>
+            
+          </div>
+          
+        </div>
+      </div>
+      
+    </div>
+<div class="row">
+      <div class="row-main">
+        <div class="row-top">
+          
+          <span class="row-title">Fix flaky login test on Android</span>
+          <div class="row-slot"><span class="status tone-failed"><span class="status-ic"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><line x1="12" x2="12" y1="8" y2="12"/><line x1="12" x2="12.01" y1="16" y2="16"/></svg></span><span>Failed</span></span></div>
+        </div>
+        <div class="row-bottom">
+          <div class="row-meta">
+            <div class="meta-line project"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/></svg><span class="name">mobile</span></div>
+            
+          </div>
+          <span class="pr-chip tone-success" role="link" title="Pull request 57" aria-label="Pull request 57"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="18" r="3"/><circle cx="6" cy="6" r="3"/><path d="M13 6h3a2 2 0 0 1 2 2v7"/><line x1="6" x2="6" y1="9" y2="21"/></svg><span>57</span><span class="pr-check"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m15 9-6 6"/><path d="m9 9 6 6"/></svg></span></span>
+        </div>
+      </div>
+      
+    </div>
+<div class="row">
+      <div class="row-main">
+        <div class="row-top">
+          
+          <span class="row-title">Rewrite the getting-started guide</span>
+          <div class="row-slot"><span class="status tone-woke"><span class="status-ic"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2 2"/><path d="M5 3 2 6"/><path d="m22 6-3-3"/><path d="M6.38 18.7 4 21"/><path d="M17.64 18.67 20 21"/></svg></span><span>Woke</span></span></div>
+        </div>
+        <div class="row-bottom">
+          <div class="row-meta">
+            <div class="meta-line project"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/></svg><span class="name">docs</span></div>
+            
+          </div>
+          
+        </div>
+      </div>
+      
+    </div>
+<div class="row recede">
+      <div class="row-main">
+        <div class="row-top">
+          
+          <span class="row-title">Document rate-limit behavior in the API guide</span>
+          <div class="row-slot"><span class="time">6h</span></div>
+        </div>
+        <div class="row-bottom">
+          <div class="row-meta">
+            <div class="meta-line project"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/></svg><span class="name">api-server</span></div>
+            
+          </div>
+          <span class="pr-chip tone-merged" role="link" title="Pull request 119" aria-label="Pull request 119"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="18" r="3"/><circle cx="6" cy="6" r="3"/><path d="M6 21V9a9 9 0 0 0 9 9"/></svg><span>119</span></span>
+        </div>
+      </div>
+      
+    </div></div></section>
+<section class="section shelf-start"><div class="section-head">
+        <button class="section-toggle" type="button" aria-label="Collapse Running">
+          <span class="chevron"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></span>
+          <span class="section-title">Running</span>
+          <span class="section-count">2</span>
+        </button>
+        
+      </div><div class="section-body"><div class="row recede working">
+      <div class="row-main">
+        <div class="row-top">
+          
+          <span class="row-title">Dark mode for the settings page</span>
+          <div class="row-slot"><span class="status tone-working"><span class="status-ic spin"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-6.219-8.56"/></svg></span><span>42s</span></span></div>
+        </div>
+        <div class="row-bottom">
+          <div class="row-meta">
+            <div class="meta-line project"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/></svg><span class="name">web-app</span></div>
+            
+          </div>
+          
+        </div>
+      </div>
+      
+    </div>
+<div class="row recede working">
+      <div class="row-main">
+        <div class="row-top">
+          
+          <span class="row-title">Upgrade Postgres to 17 in staging</span>
+          <div class="row-slot"><span class="status tone-working"><span class="status-ic spin"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-6.219-8.56"/></svg></span><span>6m</span></span></div>
+        </div>
+        <div class="row-bottom">
+          <div class="row-meta">
+            <div class="meta-line project"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/></svg><span class="name">infra</span></div>
+            
+          </div>
+          
+        </div>
+      </div>
+      
+    </div></div></section>
+<section class="section collapsed"><div class="section-head">
+        <button class="section-toggle" type="button" aria-label="Expand Snoozed">
+          <span class="chevron"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></span>
+          <span class="section-title">Snoozed</span>
+          <span class="section-count">2</span>
+        </button>
+        
+      </div></section>
+<section class="section collapsed"><div class="section-head">
+        <button class="section-toggle" type="button" aria-label="Expand Archived">
+          <span class="chevron"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></span>
+          <span class="section-title">Archived</span>
+          <span class="section-count">12</span>
+        </button>
+        <button class="icon-btn" type="button" title="Archive all 12 in Paseo" aria-label="Archive all 12 in Paseo"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><line x1="10" y1="11" x2="10" y2="17"/><line x1="14" y1="11" x2="14" y2="17"/></svg></button>
+      </div></section>
+    </div>
+  </aside>
+  <p class="caption">Inbox Panel demo · illustrative contents · demo/inbox-panel-demo.html (generated by demo/render.ts)</p>
+</body>
+</html>

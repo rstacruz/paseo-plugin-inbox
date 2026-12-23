@@ -1,4 +1,4 @@
-// Inbox sidebar view: replaces Paseo's default sidebar list and groups workspaces into Pinned, Inbox, Running, Snoozed and Archived.
+// Inbox Panel sidebar view: replaces Paseo's default sidebar list and groups workspaces into Pinned, Inbox, Running, Snoozed and Archived.
 // State comes from the plugin server (subscription push); this view only reads it and sends actions. Only the Archived header's bin writes Paseo's archive.
 // Layout, statuses, hover actions and snooze presets follow t3code. Differences: an unread agent is marked read after being open for a while (it stays in the inbox until ✓), and buttons are icon-only.
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";

@@ -1,5 +1,5 @@
 {
-  "name": "paseo-inbox",
+  "name": "paseo-inbox-panel",
   "version": "0.1.0",
   "files": [
     "paseo-plugin.json",
@@ -12,11 +12,13 @@
     "client/",
     "server/",
     "shared/",
+    "assets/",
     "README.md"
   ],
   "scripts": {
     "typecheck": "tsc --noEmit",
-    "test": "npx -y tsx test/inbox.test.ts"
+    "test": "npx -y tsx test/inbox.test.ts && npx -y tsx test/demo.test.ts",
+    "demo": "npx -y tsx demo/render.ts"
   },
   "devDependencies": {
     "@getpaseo/plugin": "0.16.2",
@@ -31,6 +33,6 @@
   "description": "Replaces the Paseo sidebar with an email-style inbox of agents: archive when done, snooze, pin",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/githubbzxs/paseo-plugin-inbox.git"
+    "url": "git+https://github.com/rstacruz/paseo-plugin-inbox-panel.git"
   }
 }
