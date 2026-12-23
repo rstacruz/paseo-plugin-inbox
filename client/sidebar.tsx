@@ -1,6 +1,6 @@
-// Inbox Panel sidebar view: replaces Paseo's default sidebar list and groups workspaces into Pinned, Inbox, Running, Snoozed and Archived.
-// State comes from the plugin server (subscription push); this view only reads it and sends actions. Only the Archived header's bin writes Paseo's archive.
-// Layout, statuses, row menu and snooze presets follow t3code. Differences: an unread agent is marked read after being open for a while (it stays in the inbox until ✓), and buttons are icon-only.
+// Inbox Panel sidebar view: replaces Paseo's default sidebar list and groups workspaces into Pinned, Inbox, Running, Snoozed and Settled.
+// State comes from the plugin server (subscription push); this view only reads it and sends actions. Only the Settled header's archive-all button writes Paseo's archive.
+// Layout, statuses, row menu and snooze presets follow t3code. Differences: an unread agent is marked read after being open for a while (it stays in the inbox until settled), and buttons are icon-only.
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Animated, Easing, Platform, Pressable, Text, TextInput, View, type LayoutChangeEvent } from "react-native";
 import type { PluginSidebarViewProps, WorkspaceRef } from "@getpaseo/plugin/client";
@@ -16,7 +16,7 @@ import {
   activityTime,
   customSnoozeUntil,
   applyOp,
-  isArchiving,
+  isSettling,
   isListed,
   isUnread,
   recedes,
@@ -37,9 +37,9 @@ const SECTION_TITLE: Record<Section, string> = {
   inbox: "Inbox",
   working: "Running",
   snoozed: "Snoozed",
-  settled: "Archived",
+  settled: "Settled",
 };
-// Like t3code: Archived shows 10 at first, and "Show more" adds 25 at a time.
+// Like t3code: Settled shows 10 at first, and "Show more" adds 25 at a time.
 const SETTLED_INITIAL = 10;
 const SETTLED_PAGE = 25;
 /** An unread agent you have open is marked read after this long. */
@@ -182,13 +182,13 @@ function overlays(theme: PluginTheme) {
   };
 }
 
-/** Status colors follow t3code: needs you amber, running sky blue, failed red, done green, woke uses the accent. */
+/** Status colors follow t3code: needs you amber, running sky blue, failed red, finished green, woke uses the accent. */
 function toneColor(theme: PluginTheme, tone: StatusTone): string {
   const c = theme.colors;
   if (tone === "approval") return c.statusWarning;
   if (tone === "working") return "#38bdf8";
   if (tone === "failed") return c.statusDanger;
-  if (tone === "done") return c.statusSuccess;
+  if (tone === "finished") return c.statusSuccess;
   return c.accent;
 }
 
@@ -291,10 +291,10 @@ export function InboxSidebar(props: PluginSidebarViewProps) {
       setMenu({ x: clientX - pageX, y: clientY - pageY, items, rowId });
     });
   }, []);
-  // Running, Snoozed and Archived are drawers pinned to the bottom of the sidebar; Running starts expanded, the other two collapsed.
+  // Running, Snoozed and Settled are drawers pinned to the bottom of the sidebar; Running starts expanded, the other two collapsed.
   const [collapsed, setCollapsed] = useState<Record<string, boolean>>({ working: false, snoozed: true, settled: true });
   const firstShelf = SHELVES.find((sec) => (bySection.get(sec)?.length ?? 0) > 0);
-  // For "Archive all", rows slide out one after another, then everything is committed at once.
+  // For "Settle all", rows slide out one after another, then everything is committed at once.
   const [sweeping, setSweeping] = useState<ReadonlySet<string>>(new Set());
   const [settledShown, setSettledShown] = useState(SETTLED_INITIAL);
   const sectionTrailing = (section: Section, refs: readonly WorkspaceRef[]): React.ReactNode => {
@@ -306,8 +306,8 @@ export function InboxSidebar(props: PluginSidebarViewProps) {
         <IconButton
           theme={theme}
           hoverBg={colors.hover}
-          icon="CheckCheck"
-          label="Mark all done (archive)"
+          icon="Layers"
+          label="Settle all in inbox"
           onPress={() => {
             setSweeping(new Set(ids));
             setTimeout(() => {
@@ -560,7 +560,7 @@ function EmptyInbox({ theme }: { theme: PluginTheme }) {
 /**
  * One row = a t3code card: the first line has the title and, on the right, the accent pin (when pinned) with the status; the second line has the project on the left and the PR chip on the right.
  * In All hosts mode the host name sits in muted grey under the project. Everything opens the workspace except the PR chip (opens it on the forge), the pin (unpins) and the three-dot menu button.
- * The three-dot button sits under the status/time and opens the row menu: snooze or wake now, done or move to inbox, read/unread, pin, copy, open PR and archive workspace.
+ * The three-dot button sits under the status/time and opens the row menu: snooze or wake now, settle or move to inbox, read/unread, pin, copy, open PR and archive workspace.
  */
 function Row({
   wsRef,
@@ -606,7 +606,7 @@ function Row({
       setSnoozeOpen(false);
       tween(leave, 0, 220).start(() => {
         act([wsRef.id], op, until);
-        // Most actions move the row to another section (unmounting this one); if it stays put (e.g. archiving or unarchiving a running agent), spring back.
+        // Most actions move the row to another section (unmounting this one); if it stays put (e.g. settling or unsettling a running agent), spring back.
         setTimeout(() => {
           leave.setValue(1);
           setLeaving(false);
@@ -616,7 +616,7 @@ function Row({
     [act, leave, leaving, wsRef.id],
   );
 
-  // Archive all: staggered slide-out (the parent commits the actions).
+  // Settle all: staggered slide-out (the parent commits the actions).
   useEffect(() => {
     if (sweepDelay == null) return;
     setLeaving(true);
@@ -631,7 +631,7 @@ function Row({
 
   const badge = usePullRequest(wsRef);
   const toast = useToast();
-  const copy = (text: string, done: string) => void copyToClipboard(text).then(() => toast.show(done), () => toast.error("Copy failed"));
+  const copy = (text: string, copied: string) => void copyToClipboard(text).then(() => toast.show(copied), () => toast.error("Copy failed"));
   // Filled in below, once the workspace is known; read when the menu opens.
   const menuItems = useRef<() => MenuEntry[]>(() => []);
   useContextMenu(ref, (x, y) => {
@@ -644,7 +644,7 @@ function Row({
   const e = state[ws.id];
   const active = props.active.workspace?.key === wsRef.key;
   const status = rowStatus(ws, e, section, now);
-  const archiving = isArchiving(ws, e);
+  const settling = isSettling(ws, e);
   const faded = recedes(ws, e, section);
   const title = ws.title?.trim() || ws.name || "Untitled";
   const pinned = section === "pinned" || e?.pinned === true || ws.pinnedAt != null;
@@ -653,13 +653,13 @@ function Row({
   const lit = hovered || menuOpen;
   const open = () => props.navigation.openWorkspace(wsRef);
 
-  let archiveItem: MenuEntry;
+  let settleItem: MenuEntry;
   if (section === "settled") {
-    archiveItem = { icon: "Undo2", label: "Move to inbox", onPress: () => exit("unsettle") };
-  } else if (archiving) {
-    archiveItem = { icon: "Undo2", label: "Cancel archive", onPress: () => exit("unsettle") };
+    settleItem = { icon: "Undo2", label: "Move to inbox", onPress: () => exit("unsettle") };
+  } else if (settling) {
+    settleItem = { icon: "Undo2", label: "Cancel settle", onPress: () => exit("unsettle") };
   } else {
-    archiveItem = { icon: "Check", label: "Done (archive)", onPress: () => exit("settle") };
+    settleItem = { icon: "Layers", label: "Settle", onPress: () => exit("settle") };
   }
 
   menuItems.current = () => [
@@ -668,7 +668,7 @@ function Row({
       : section !== "settled"
         ? [{ icon: "Clock", label: "Snooze", onPress: () => setSnoozeOpen(true) }]
         : []),
-    archiveItem,
+    settleItem,
     isUnread(e)
       ? { icon: "MailOpen", label: "Mark as read", onPress: () => act([ws.id], "read") }
       : { icon: "Mail", label: "Mark as unread", onPress: () => act([ws.id], "unread") },

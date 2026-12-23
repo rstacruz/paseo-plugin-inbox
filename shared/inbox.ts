@@ -4,7 +4,7 @@ import type { InboxEntry, InboxOp } from "./contract";
 
 /** Grace period before leaving Running, so items don't jump back and forth between turns. */
 export const GRACE_MS = 2000;
-/** A workspace with nothing unread and no activity for this long counts as archived (computed, never written). */
+/** A workspace with nothing unread and no activity for this long counts as settled (computed, never written). */
 export const AUTO_SETTLE_MS = 7 * 24 * 3600 * 1000;
 
 export type Section = "pinned" | "inbox" | "working" | "snoozed" | "settled";
@@ -43,8 +43,8 @@ export function isWorking(ws: PluginWorkspaceSnapshot, leftRunningAt: number | u
   return leftRunningAt != null && now - leftRunningAt < GRACE_MS;
 }
 
-/** Archived while a turn is still running: the archive lands when the turn ends. */
-export function isArchiving(ws: PluginWorkspaceSnapshot, e: InboxEntry | undefined): boolean {
+/** Settling while a turn is still running: the settle lands when the turn ends. */
+export function isSettling(ws: PluginWorkspaceSnapshot, e: InboxEntry | undefined): boolean {
   return ws.status === "running" && e?.settledAt != null;
 }
 
@@ -54,7 +54,7 @@ export function sectionOf(
   leftRunningAt: number | undefined,
   now: number,
 ): Section {
-  // An explicit archive wins over pin; while the agent is running it stays in Running (or Pinned) until the turn ends.
+  // An explicit settle wins over pin; while the agent is running it stays in Running (or Pinned) until the turn ends.
   if (e?.settledAt != null && ws.status !== "running") return "settled";
   if (e?.pinned || ws.pinnedAt) return "pinned";
   if (isSnoozed(e, now)) return "snoozed";
@@ -80,7 +80,7 @@ export type AttentionKind = "finished" | "failed" | "permission";
 
 /** Turn finished / failed / waiting for approval: mark unread and move to the top of the inbox. Failures and approvals wake a snooze early. */
 export function onAttention(e: InboxEntry, kind: AttentionKind, now: number): InboxEntry {
-  // Archived while running: a completed turn keeps the archive; failures and approvals pull it back to the inbox.
+  // Settled while running: a completed turn keeps the settle; failures and approvals pull it back to the inbox.
   if (kind === "finished" && e.settledAt != null) return e;
   const next: InboxEntry = { ...e, unreadAt: now, returnedAt: now, settledAt: undefined };
   if (isSnoozed(e, now) && kind !== "finished") {
@@ -91,7 +91,7 @@ export function onAttention(e: InboxEntry, kind: AttentionKind, now: number): In
   return next;
 }
 
-/** Started running again: unarchive. */
+/** Started running again: unsettle and return it to the inbox. */
 export function onTurnStart(e: InboxEntry): InboxEntry {
   return e.settledAt == null ? e : { ...e, settledAt: undefined };
 }
@@ -120,7 +120,7 @@ export function applyOp(e: InboxEntry, op: InboxOp, now: number, until?: number)
     case "ack":
       return { ...e, woke: false };
     case "pin":
-      // Pinning an archived agent brings it back to Pinned.
+      // Pinning a settled agent brings it back to Pinned.
       return { ...e, pinned: true, settledAt: undefined };
     case "unpin":
       return { ...e, pinned: false };
@@ -259,7 +259,7 @@ export function elapsedLabel(since: number, now: number): string {
   return `${Math.floor(s / 3600)}h ${Math.floor((s % 3600) / 60)}m`;
 }
 
-export type StatusTone = "approval" | "working" | "failed" | "done" | "woke";
+export type StatusTone = "approval" | "working" | "failed" | "finished" | "woke";
 
 export interface RowStatus {
   text: string;
@@ -267,30 +267,30 @@ export interface RowStatus {
   icon: string;
   /** The running status icon spins. */
   spin?: boolean;
-  /** Optional icon next to the main one, such as Archive while a running agent is queued to archive. */
+  /** Optional icon next to the main one, such as Layers while a running agent is queued to settle. */
   extraIcon?: string;
   extraTone?: StatusTone;
 }
 
-/** One status per row (snoozed rows show only their wake time), in t3code's priority: needs you → running → failed → woke → done; otherwise the time. */
+/** One status per row (snoozed rows show only their wake time), in t3code's priority: needs you → running → failed → woke → finished; otherwise the time. */
 export function rowStatus(
   ws: PluginWorkspaceSnapshot,
   e: InboxEntry | undefined,
   section: Section,
   now: number,
 ): RowStatus | null {
-  // Snoozed rows show only when they wake, never Done / Needs you.
+  // Snoozed rows show only when they wake, never Finished / Needs you.
   if (section === "snoozed") return null;
   if (ws.status === "needs_input") return { text: "Needs you", tone: "approval", icon: "MessageCircleQuestion" };
   if (section === "working" || ws.status === "running") {
     const since = ms(ws.statusEnteredAt);
     const running: RowStatus = { text: elapsedLabel(since, now), tone: "working", icon: "LoaderCircle", spin: true };
-    // Queued for archive: keep the spinner and elapsed time, with an archive icon next to the spinner.
-    return isArchiving(ws, e) ? { ...running, extraIcon: "Archive", extraTone: "done" } : running;
+    // Queued to settle: keep the spinner and elapsed time, with a settle icon next to the spinner.
+    return isSettling(ws, e) ? { ...running, extraIcon: "Layers", extraTone: "finished" } : running;
   }
   if (ws.status === "failed") return { text: "Failed", tone: "failed", icon: "CircleAlert" };
   if (e?.woke && isUnread(e)) return { text: "Woke", tone: "woke", icon: "AlarmClock" };
-  if (isUnread(e)) return { text: "Done", tone: "done", icon: "CircleCheck" };
+  if (isUnread(e)) return { text: "Finished", tone: "finished", icon: "CircleCheck" };
   return null;
 }
 
