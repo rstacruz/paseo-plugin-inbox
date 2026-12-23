@@ -8,7 +8,7 @@ Inbox replaces the Paseo sidebar with an email-style inbox of agents, modeled on
 - **Snoozed**: agents you snoozed. When the snooze ends they return to the inbox as unread. A failure or approval request wakes them early; simply finishing does not.
 - **Archived**: agents you archived, plus read agents with no activity for 7 days. An agent returns to the inbox when it starts running again or needs attention.
 
-Running, Snoozed and Archived are drawers at the bottom of the sidebar, collapsed by default.
+Running, Snoozed and Archived are drawers at the bottom of the sidebar. Running starts expanded; Snoozed and Archived start collapsed.
 
 ## Done means archived
 
@@ -16,7 +16,7 @@ As in t3code, there is no separate "mark as read": the ✓ (done) action archive
 
 ## Rows
 
-The first line shows the title (with a pin icon when pinned; click it to unpin) and a status on the right: Needs you (amber), Running with elapsed time (blue, spinning), Failed (red), Woke, or Done (green: finished and not yet handled). Without a status it shows how long ago; snoozed rows show only when they wake (Today 21:30, Tomorrow 09:00, Mon 09:00), ordered earliest first. The second line shows the project (with a folder icon) on the left and, when the workspace has a pull request, its state icon and number in the same colour (open green, draft muted, merged purple, closed red) on the right, plus a red icon only when checks are failing; click the PR to open it. In All hosts mode, the host name sits in muted grey with a server icon under the project. The rest of the row opens the workspace. Running and handled rows are dimmed so rows that need you stand out. When more than one host is configured, host chips above the list filter to a single host; the choice persists on this device.
+The first line shows the title (with a pin icon when pinned; click it to unpin) and a status on the right: Needs you (amber), elapsed time with a spinning icon while running (blue), Failed (red), Woke, or Done (green: finished and not yet handled). Without a status it shows how long ago; snoozed rows show only when they wake (Today 21:30, Tomorrow 09:00, Mon 09:00), ordered earliest first. The second line shows the project (with a folder icon) on the left and, when the workspace has a pull request, its state icon and number in the same colour (open green, draft muted, merged purple, closed red) on the right, plus a red icon only when checks are failing; click the PR to open it. In All hosts mode, the host name sits in muted grey with a server icon under the project. The rest of the row opens the workspace. Running and handled rows are dimmed so rows that need you stand out. When more than one host is configured, host chips above the list filter to a single host; the choice persists on this device.
 
 ## Actions
 
@@ -36,3 +36,7 @@ Enable it under Settings → Sidebar view → Inbox. It works per workspace and 
 State is kept by the plugin's server side in `~/.paseo/plugin-data/paseo-inbox/state.json` on the daemon host. Apart from the Archived header's archive-all button, it never writes Paseo's agent data and sends nothing to agent providers or any other service. Events are recorded while no client is open, and state syncs across all connected clients.
 
 Paseo does not distinguish an agent asking a question from one waiting for approval, so both wake a snoozed agent early.
+
+## Credits
+
+Forked from [githubbzxs/paseo-plugin-inbox](https://github.com/githubbzxs/paseo-plugin-inbox), originally by [0xbpsyche](https://github.com/0xbpsyche). The inbox mode is modeled on t3code's inbox.

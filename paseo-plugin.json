@@ -2,7 +2,14 @@
   "id": "paseo-inbox",
   "name": "Inbox",
   "description": "Replaces the sidebar with an email-style inbox of agents: archive when done, snooze, pin",
-  "media": [],
+  "license": "MIT",
+  "icon": "assets/icon.png",
+  "media": [
+    "assets/screenshot-overview.png",
+    "assets/screenshot-hosts.png",
+    "assets/screenshot-snooze.png",
+    "assets/screenshot-archive.png"
+  ],
   "requirements": {
     "paseo": ">=0.16.2"
   }
