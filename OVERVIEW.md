@@ -1,4 +1,4 @@
-Inbox replaces the Paseo sidebar with an email-style inbox of agents, modeled on t3code's inbox mode. Agents that need you stay at the top; when you are done with one, archive it.
+Inbox Panel replaces the Paseo sidebar with an email-style inbox of agents, modeled on t3code's inbox mode. Agents that need you stay at the top; when you are done with one, archive it.
 
 ## Sections
 
@@ -26,14 +26,14 @@ The first line shows the title (with a pin icon when pinned; click it to unpin) 
 - ✓✓ next to the Inbox heading archives everything in the inbox.
 - 🗑 next to the Archived heading archives everything in that drawer in Paseo itself (two clicks to confirm). Those workspaces leave the inbox and stay in Paseo's Archive view.
 - Right-click a row (web and desktop) for a floating menu at the pointer: Copy path, Copy branch name, Open pull request, Mark as read/unread, Pin to top, Archive workspace. It closes on a click elsewhere or Escape.
-- ⌘K has "Inbox: …" commands for the current agent, including pin and unpin.
+- ⌘K has "Inbox Panel: …" commands for the current agent, including pin and unpin.
 - Slash commands: `/snooze 1h|3h|tomorrow|monday|5h|2d` and `/settle`.
 
 ## Setup and limits
 
-Enable it under Settings → Sidebar view → Inbox. It works per workspace and covers top-level agents only; subagents and background helpers are left out.
+Enable it under Settings → Sidebar view → Inbox Panel. It works per workspace and covers top-level agents only; subagents and background helpers are left out.
 
-State is kept by the plugin's server side in `~/.paseo/plugin-data/paseo-inbox/state.json` on the daemon host. Apart from the Archived header's archive-all button, it never writes Paseo's agent data and sends nothing to agent providers or any other service. Events are recorded while no client is open, and state syncs across all connected clients.
+State is kept by the plugin's server side in `~/.paseo/plugin-data/paseo-inbox-panel/state.json` on the daemon host. Apart from the Archived header's archive-all button, it never writes Paseo's agent data and sends nothing to agent providers or any other service. Events are recorded while no client is open, and state syncs across all connected clients.
 
 Paseo does not distinguish an agent asking a question from one waiting for approval, so both wake a snoozed agent early.
 

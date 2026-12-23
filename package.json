@@ -1,5 +1,5 @@
 {
-  "name": "paseo-inbox",
+  "name": "paseo-inbox-panel",
   "version": "0.1.0",
   "license": "MIT",
   "files": [
@@ -34,6 +34,6 @@
   "description": "Replaces the Paseo sidebar with an email-style inbox of agents: archive when done, snooze, pin",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/rstacruz/paseo-plugin-inbox.git"
+    "url": "git+https://github.com/rstacruz/paseo-plugin-inbox-panel.git"
   }
 }

@@ -27,6 +27,8 @@ async function main() {
     assert.ok(renderer.includes(label), `renderer is missing label: ${label}`);
   }
 
+  assert.ok(demo.includes("Inbox Panel"), "demo uses the Inbox Panel name");
+  assert.ok(catalogue.includes("Inbox Panel"), "catalogue uses the Inbox Panel name");
   assert.ok(demo.includes("Add rate limiting to the upload endpoint"), "demo shows the active inbox row");
   assert.ok(demo.includes("42s"), "demo shows the running elapsed label");
   assert.ok(demo.includes("42"), "demo shows a pull request number");

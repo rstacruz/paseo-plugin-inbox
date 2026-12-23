@@ -1,4 +1,4 @@
-// Plugin server: listens in the daemon for turn finished / waiting for approval / started running, keeps inbox state and pushes it to every client.
+// Inbox Panel server: listens in the daemon for turn finished / waiting for approval / started running, keeps inbox state and pushes it to every client.
 // Inbox state lives in the plugin's own file; the "purge" action is the only path that writes Paseo (workspace archive).
 import type { PluginServerContext } from "@getpaseo/plugin/server";
 import { actionRpc, stateSubscription } from "./shared/contract";
@@ -77,7 +77,7 @@ export default function contribute(server: PluginServerContext) {
           await ctx.paseo.workspaces.archive(id);
         } catch (err) {
           ok = false;
-          console.error("[paseo-inbox] archive failed", id, err);
+          console.error("[paseo-inbox-panel] archive failed", id, err);
         }
       }
       return { ok };

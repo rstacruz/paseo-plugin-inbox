@@ -1,4 +1,4 @@
-// Inbox state persistence in $PASEO_HOME/plugin-data/paseo-inbox/state.json; writes go to a temp file, then rename.
+// Inbox Panel state persistence in $PASEO_HOME/plugin-data/paseo-inbox-panel/state.json; writes go to a temp file, then rename.
 import { mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
@@ -7,7 +7,7 @@ import { compact } from "../shared/inbox";
 
 function dataDir(): string {
   const home = process.env.PASEO_HOME || join(homedir(), ".paseo");
-  return join(home, "plugin-data", "paseo-inbox");
+  return join(home, "plugin-data", "paseo-inbox-panel");
 }
 
 export class InboxStore {
