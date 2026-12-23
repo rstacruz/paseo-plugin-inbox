@@ -16,6 +16,7 @@ import {
   activityTime,
   customSnoozeUntil,
   applyOp,
+  isArchiving,
   isListed,
   isUnread,
   recedes,
@@ -605,7 +606,7 @@ function Row({
       setSnoozeOpen(false);
       tween(leave, 0, 220).start(() => {
         act([wsRef.id], op, until);
-        // Most actions move the row to another section (unmounting this one); if it stays put (e.g. archiving a running agent), spring back.
+        // Most actions move the row to another section (unmounting this one); if it stays put (e.g. archiving or unarchiving a running agent), spring back.
         setTimeout(() => {
           leave.setValue(1);
           setLeaving(false);
@@ -643,13 +644,23 @@ function Row({
   const e = state[ws.id];
   const active = props.active.workspace?.key === wsRef.key;
   const status = rowStatus(ws, e, section, now);
+  const archiving = isArchiving(ws, e);
   const faded = recedes(ws, e, section);
   const title = ws.title?.trim() || ws.name || "Untitled";
-  const pinned = section === "pinned";
+  const pinned = section === "pinned" || e?.pinned === true || ws.pinnedAt != null;
   const muted = theme.colors.foregroundMuted;
   // Sideboard-style row menu: always visible by default, highlighted while hovered or open.
   const lit = hovered || menuOpen;
   const open = () => props.navigation.openWorkspace(wsRef);
+
+  let archiveItem: MenuEntry;
+  if (section === "settled") {
+    archiveItem = { icon: "Undo2", label: "Move to inbox", onPress: () => exit("unsettle") };
+  } else if (archiving) {
+    archiveItem = { icon: "Undo2", label: "Cancel archive", onPress: () => exit("unsettle") };
+  } else {
+    archiveItem = { icon: "Check", label: "Done (archive)", onPress: () => exit("settle") };
+  }
 
   menuItems.current = () => [
     ...(section === "snoozed"
@@ -657,9 +668,7 @@ function Row({
       : section !== "settled"
         ? [{ icon: "Clock", label: "Snooze", onPress: () => setSnoozeOpen(true) }]
         : []),
-    ...(section === "settled"
-      ? [{ icon: "Undo2", label: "Move to inbox", onPress: () => exit("unsettle") }]
-      : [{ icon: "Check", label: "Done (archive)", onPress: () => exit("settle") }]),
+    archiveItem,
     isUnread(e)
       ? { icon: "MailOpen", label: "Mark as read", onPress: () => act([ws.id], "read") }
       : { icon: "Mail", label: "Mark as unread", onPress: () => act([ws.id], "unread") },
@@ -682,6 +691,7 @@ function Row({
     slot = (
       <Pressable accessibilityRole="button" accessibilityLabel={title} onPress={open} style={{ flexDirection: "row", alignItems: "center", gap: 4, paddingHorizontal: 4 }}>
         {status.spin ? <Spinning name={status.icon} color={c} /> : <Icon name={status.icon} size={13} color={c} />}
+        {status.extraIcon ? <Icon name={status.extraIcon} size={13} color={toneColor(theme, status.extraTone ?? status.tone)} /> : null}
         <Text style={{ color: c, fontSize: FONT.meta, fontWeight: "500" }}>{status.text}</Text>
       </Pressable>
     );

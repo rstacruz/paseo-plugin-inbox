@@ -27,7 +27,7 @@ export default function contribute(server: PluginServerContext) {
       if (!id) return;
       const now = Date.now();
       if (outcome.kind === "canceled") {
-        // Interrupted by you: back to the inbox, but not marked unread.
+        // Interrupted by you: not marked unread; a queued archive still lands, otherwise it returns to the inbox.
         store.update([id], (e) => ({ ...e, returnedAt: now }));
         return;
       }

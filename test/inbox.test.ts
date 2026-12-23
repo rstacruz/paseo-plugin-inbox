@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import type { PluginWorkspaceSnapshot } from "@getpaseo/plugin";
 import type { InboxEntry } from "../shared/contract";
-import { activityTime, applyOp, customSnoozeUntil, findSnoozePreset, isUnread, onAttention, onSnoozeTick, onTurnStart, pullRequestBadge, resolveSnoozePresets, rowStatus, sectionOf, snoozeWakeLabel, sortKey } from "../shared/inbox";
+import { activityTime, applyOp, customSnoozeUntil, findSnoozePreset, isArchiving, isUnread, onAttention, onSnoozeTick, onTurnStart, pullRequestBadge, resolveSnoozePresets, rowStatus, sectionOf, snoozeWakeLabel, sortKey } from "../shared/inbox";
 
 const T0 = Date.parse("2026-11-21T12:00:00Z");
 const iso = (t: number) => new Date(t).toISOString();
@@ -53,21 +53,44 @@ function ws(over: Partial<PluginWorkspaceSnapshot> = {}): PluginWorkspaceSnapsho
   assert.ok(isUnread(woke) && woke.woke && woke.returnedAt === T0 + 3600_000);
 }
 
-// 5. Archive: running again unarchives; running agents sit in Working; new attention returns to the inbox
+// 5. Archive: running again unarchives; archiving a running agent lands when the turn finishes; failure or approval returns to the inbox
 {
   const s = applyOp({}, "settle", T0);
+  const running = ws({ status: "running" });
   assert.equal(sectionOf(ws(), s, undefined, T0), "settled");
-  assert.equal(sectionOf(ws({ status: "running" }), s, undefined, T0), "working");
+  assert.equal(sectionOf(running, s, undefined, T0), "working");
+  assert.ok(isArchiving(running, s));
+  assert.ok(!isArchiving(ws(), s));
   assert.equal(onTurnStart(s).settledAt, undefined);
-  assert.equal(sectionOf(ws(), onAttention(s, "finished", T0 + 1), undefined, T0 + 1), "inbox");
+  // Completed turn: keeps the archive, not unread.
+  const finished = onAttention(s, "finished", T0 + 1);
+  assert.equal(finished.settledAt, T0);
+  assert.ok(!isUnread(finished));
+  assert.equal(sectionOf(ws(), finished, undefined, T0 + 1), "settled");
+  // The 2-second grace period does not delay an explicit archive.
+  assert.equal(sectionOf(ws(), s, T0 - 500, T0), "settled");
+  // Failure or an approval request cancels the queued archive and returns to the inbox.
+  const failed = onAttention(s, "failed", T0 + 1);
+  assert.ok(isUnread(failed));
+  assert.equal(sectionOf(ws(), failed, undefined, T0 + 1), "inbox");
+  assert.equal(sectionOf(ws({ status: "needs_input" }), onAttention(s, "permission", T0 + 1), undefined, T0 + 1), "inbox");
 }
 
-// 6. Read and idle for 7 days → auto-archived; agents that need you are not; pinned wins
+// 6. Read and idle for 7 days → auto-archived; agents that need you are not; pinned wins unless explicitly archived
 {
   const old = ws({ lastPromptAt: iso(T0 - 8 * 86400_000), createdAt: iso(T0 - 9 * 86400_000) });
   assert.equal(sectionOf(old, undefined, undefined, T0), "settled");
   assert.equal(sectionOf({ ...old, status: "needs_input" } as PluginWorkspaceSnapshot, undefined, undefined, T0), "inbox");
-  assert.equal(sectionOf(old, applyOp({}, "pin", T0), undefined, T0), "pinned");
+  const pinned = applyOp({}, "pin", T0);
+  assert.equal(sectionOf(old, pinned, undefined, T0), "pinned");
+  const archivedPinned = applyOp(pinned, "settle", T0);
+  assert.equal(sectionOf(old, archivedPinned, undefined, T0), "settled");
+  assert.equal(sectionOf(ws({ status: "running" }), archivedPinned, undefined, T0), "pinned");
+  assert.equal(sectionOf(ws({ status: "done" }), archivedPinned, undefined, T0), "settled");
+  // Pinning an archived agent returns it to Pinned (unpinning it leaves it archived).
+  const unpinned = applyOp(archivedPinned, "unpin", T0);
+  assert.equal(sectionOf(old, unpinned, undefined, T0), "settled");
+  assert.equal(sectionOf(old, applyOp(unpinned, "pin", T0), undefined, T0), "pinned");
 }
 
 // 7. Snooze presets: sorted by wake time; next Monday 9:00; custom hours / days
@@ -91,10 +114,16 @@ function ws(over: Partial<PluginWorkspaceSnapshot> = {}): PluginWorkspaceSnapsho
   assert.ok(sortKey(ws(), sz, "snoozed") > sortKey(ws(), applyOp({}, "snooze", morning, morning + 7200_000), "snoozed"));
 }
 
-// 8. Status: needs you comes first; finished and unread shows Done; read shows none
+// 8. Status: needs you comes first; finished and unread shows Done; read shows none; a queued archive keeps the running timer and adds an archive mark
 {
   assert.equal(rowStatus(ws({ status: "needs_input" }), undefined, "inbox", T0)?.text, "Needs you");
   assert.equal(rowStatus(ws({ status: "running", statusEnteredAt: iso(T0 - 29_000) }), undefined, "working", T0)?.text, "29s");
+  const archiving = rowStatus(ws({ status: "running", statusEnteredAt: iso(T0 - 29_000) }), applyOp({}, "settle", T0), "working", T0);
+  assert.equal(archiving?.text, "29s");
+  assert.equal(archiving?.icon, "LoaderCircle");
+  assert.ok(archiving?.spin);
+  assert.equal(archiving?.extraIcon, "Archive");
+  assert.equal(archiving?.extraTone, "done");
   const e = onAttention({}, "finished", T0);
   assert.equal(rowStatus(ws(), e, "inbox", T0)?.text, "Done");
   assert.equal(rowStatus(ws(), applyOp(e, "read", T0 + 1), "inbox", T0 + 1), null);

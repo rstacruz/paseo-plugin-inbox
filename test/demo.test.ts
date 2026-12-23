@@ -3,7 +3,8 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { fixture, orderedSections, renderCataloguePage, renderDemoPage } from "../demo/render";
+import { fixture, NOW, orderedSections, renderCataloguePage, renderDemoPage } from "../demo/render";
+import { applyOp } from "../shared/inbox";
 
 async function main() {
   const root = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -22,6 +23,13 @@ async function main() {
     assert.ok(shared.includes(label), `shared inbox logic is missing status label: ${label}`);
     assert.ok(demo.includes(label), `demo page is missing status label: ${label}`);
   }
+  // A running agent archived during its turn keeps its timer and shows an archive mark next to the spinner.
+  const archivingDemo = renderDemoPage(
+    { ...fixture, state: { ...fixture.state, "postgres-17": applyOp({}, "settle", NOW) } },
+    NOW,
+  );
+  assert.ok(archivingDemo.includes("status-ic tone-done"), "queued archive shows the archive mark next to the running spinner");
+  assert.ok(archivingDemo.includes("M10 12h4"), "demo renderer is missing the archive icon");
   // State-dependent labels live in the renderer even when the default demo page doesn't show them.
   for (const label of ["Show more (", "Inbox zero", "Mark all done (archive)", "Archive all "]) {
     assert.ok(renderer.includes(label), `renderer is missing label: ${label}`);
