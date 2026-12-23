@@ -691,7 +691,7 @@ ${PANEL_CSS}
 const FRAME_CSS = `
   body { margin: 0; width: 1600px; font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; -webkit-font-smoothing: antialiased; }
   .frame {
-    width: 1600px; height: 1000px; position: relative; overflow: hidden;
+    width: 1600px; height: 1600px; position: relative; overflow: hidden;
     background-color: #0a0b0d;
     background-image:
       radial-gradient(circle, rgba(255, 255, 255, .05) 1px, transparent 1.4px),
