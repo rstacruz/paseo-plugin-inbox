@@ -51,6 +51,19 @@ const LINE1_H = 28;
 const PR_MERGED = "#a371f7";
 const ACTION_BOX = 24;
 const CHIP_H = 30;
+/** Sideboard-style row menu: a three-dot button in the bottom-right corner, below the status/timestamp. */
+const ROW_MENU_SIZE = 28;
+const ROW_MENU_ICON_SIZE = 15;
+const ROW_MENU_RIGHT = 4;
+const ROW_MENU_BOTTOM = 2;
+/** Title-line meta right inset, so the pin/status line up over the menu icon. */
+const META_RIGHT_INSET = (ROW_MENU_SIZE - ROW_MENU_ICON_SIZE) / 2;
+/** Right inset on the second line so the PR chip stays left of the menu button. */
+const ROW_BOTTOM_RIGHT_INSET = ROW_MENU_RIGHT + ROW_MENU_SIZE + 4;
+/** Menu button top: stacked just under the title line, like Sideboard's row menu. */
+const ROW_MENU_TOP = LINE1_H - 2;
+/** Minimum row height so the menu button fits below the title line. */
+const MIN_ROW_H = ROW_MENU_TOP + ROW_MENU_SIZE + ROW_MENU_BOTTOM;
 
 // Declare only the DOM features in use (plugins have no DOM type library; `document` exists only on web).
 declare const document: unknown;
@@ -63,6 +76,7 @@ interface DomEvent {
 interface DomRect {
   left: number;
   top: number;
+  bottom: number;
 }
 interface DomNode {
   addEventListener(type: string, fn: (ev: DomEvent) => void): void;
@@ -267,9 +281,15 @@ export function InboxSidebar(props: PluginSidebarViewProps) {
   const rootRef = useRef<View | null>(null);
   const [size, setSize] = useState({ width: 0, height: 0 });
   const [menu, setMenu] = useState<MenuState | null>(null);
-  const openMenu = useCallback((clientX: number, clientY: number, items: MenuEntry[]) => {
-    const rect = asDom(rootRef.current)?.getBoundingClientRect();
-    setMenu({ x: clientX - (rect?.left ?? 0), y: clientY - (rect?.top ?? 0), items });
+  const openMenu = useCallback((clientX: number, clientY: number, items: MenuEntry[], rowId?: string) => {
+    if (Platform.OS === "web") {
+      const rect = asDom(rootRef.current)?.getBoundingClientRect();
+      setMenu({ x: clientX - (rect?.left ?? 0), y: clientY - (rect?.top ?? 0), items, rowId });
+      return;
+    }
+    rootRef.current?.measure?.((_x, _y, _width, _height, pageX, pageY) => {
+      setMenu({ x: clientX - pageX, y: clientY - pageY, items, rowId });
+    });
   }, []);
   // Running, Snoozed and Archived are drawers pinned to the bottom of the sidebar; Running starts expanded, the other two collapsed.
   const [collapsed, setCollapsed] = useState<Record<string, boolean>>({ working: false, snoozed: true, settled: true });
@@ -353,6 +373,7 @@ export function InboxSidebar(props: PluginSidebarViewProps) {
                     sweepDelay={sweeping.has(ref.id) ? Math.min(i, 8) * 35 : null}
                     hostLabel={showHost ? (hostLabels.get(ref.hostId) ?? ref.hostId) : null}
                     openMenu={openMenu}
+                    menuOpen={menu?.rowId === ref.id}
                   />
                 ))}
                 {refs.length > shown.length ? (
@@ -552,6 +573,7 @@ function Row({
   sweepDelay,
   hostLabel,
   openMenu,
+  menuOpen,
 }: {
   wsRef: WorkspaceRef;
   section: Section;
@@ -563,7 +585,9 @@ function Row({
   sweepDelay: number | null;
   /** Host name under the project; null unless in All hosts mode. */
   hostLabel: string | null;
-  openMenu: (clientX: number, clientY: number, items: MenuEntry[]) => void;
+  openMenu: (clientX: number, clientY: number, items: MenuEntry[], rowId?: string) => void;
+  /** This row's menu is open, so keep its three-dot visible. */
+  menuOpen: boolean;
 }) {
   const { theme } = props;
   const ws = useWorkspace(wsRef);
@@ -613,7 +637,7 @@ function Row({
   const menuItems = useRef<() => MenuEntry[]>(() => []);
   useContextMenu(ref, (x, y) => {
     setSnoozeOpen(false);
-    openMenu(x, y, menuItems.current());
+    openMenu(x, y, menuItems.current(), wsRef.id);
   });
 
   if (!ws) return null;
@@ -626,6 +650,8 @@ function Row({
   const showActions = (hovered || expanded || snoozeOpen) && !leaving;
   const pinned = section === "pinned";
   const muted = theme.colors.foregroundMuted;
+  // Sideboard-style row menu: always visible by default, highlighted while hovered or open.
+  const lit = hovered || menuOpen;
   const open = () => props.navigation.openWorkspace(wsRef);
   const toggleExpanded = () => setExpanded((v) => !v);
 
@@ -702,15 +728,12 @@ function Row({
       >
         <View
           style={[
-            { borderRadius: 8, backgroundColor: active ? colors.active : hovered ? colors.hover : "transparent" },
+            { position: "relative", minHeight: MIN_ROW_H, borderRadius: 8, backgroundColor: active ? colors.active : lit ? colors.hover : "transparent" },
             webTransition,
           ]}
         >
-          {/* First line: pin + title, status / action buttons on the right (buttons sit outside the row Pressables so hover isn't lost). Read and running titles are dimmed (t3code's recede). */}
-          <View style={{ flexDirection: "row", alignItems: "center", paddingLeft: 10, paddingRight: 4, paddingTop: 2, height: LINE1_H }}>
-            {pinned ? (
-              <IconButton theme={theme} hoverBg={colors.active} icon="Pin" label="Unpin" size={12} box={20} onPress={() => exit("unpin")} />
-            ) : null}
+          {/* First line: title, then the pin (accent, click to unpin) and status / action buttons on the right (buttons sit outside the row Pressables so hover isn't lost). Read and running titles are dimmed (t3code's recede). */}
+          <View style={{ flexDirection: "row", alignItems: "center", paddingLeft: 10, paddingRight: META_RIGHT_INSET, paddingTop: 2, height: LINE1_H }}>
             <Pressable
               accessibilityRole="button"
               accessibilityLabel={title}
@@ -730,10 +753,15 @@ function Row({
                 {title}
               </Text>
             </Pressable>
-            <View style={{ flexDirection: "row", alignItems: "center", height: LINE1_H }}>{slot}</View>
+            <View style={{ flexDirection: "row", alignItems: "center", height: LINE1_H }}>
+              {pinned ? (
+                <IconButton theme={theme} hoverBg={colors.active} icon="Pin" label="Unpin" size={12} box={20} iconColor={theme.colors.accent} onPress={() => exit("unpin")} />
+              ) : null}
+              {slot}
+            </View>
           </View>
           {/* Second line: project on the left (opens the workspace, stretching to the PR chip) and the PR on the right (opens it on the forge). In All hosts mode the host sits under the project. */}
-          <View style={{ flexDirection: "row", alignItems: hostLabel ? "flex-start" : "center", paddingLeft: 10, paddingBottom: 6 }}>
+          <View style={{ flexDirection: "row", alignItems: hostLabel ? "flex-start" : "center", paddingLeft: 10, paddingRight: ROW_BOTTOM_RIGHT_INSET, paddingBottom: 6 }}>
             <Pressable
               accessibilityRole="button"
               accessibilityLabel={title}
@@ -758,6 +786,7 @@ function Row({
             </Pressable>
             {badge ? <PullRequestChip theme={theme} badge={badge} /> : null}
           </View>
+          <RowMenuButton theme={theme} title={title} lit={lit} onOpen={(clientX, clientY) => openMenu(clientX, clientY, menuItems.current(), ws.id)} />
         </View>
         {snoozeOpen ? (
           <SnoozeChips
@@ -772,6 +801,59 @@ function Row({
         ) : null}
       </Animated.View>
     </Animated.View>
+  );
+}
+
+/** Three-dot row menu, stacked under the status/time copy. */
+function RowMenuButton({
+  theme,
+  title,
+  lit,
+  onOpen,
+}: {
+  theme: PluginTheme;
+  title: string;
+  lit: boolean;
+  onOpen: (clientX: number, clientY: number) => void;
+}) {
+  const ref = useRef<View | null>(null);
+  const label = `More actions for ${title}`;
+  useEffect(() => {
+    if (Platform.OS === "web") asDom(ref.current)?.setAttribute("title", label);
+  }, [label]);
+  return (
+    <Pressable
+      ref={ref}
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      hitSlop={{ left: 8, right: 4, bottom: 4 }}
+      onPress={(event) => {
+        if (Platform.OS === "web") {
+          const rect = asDom(ref.current)?.getBoundingClientRect();
+          if (rect) {
+            onOpen(rect.left, rect.bottom);
+            return;
+          }
+        }
+        onOpen(event.nativeEvent.pageX, event.nativeEvent.pageY);
+      }}
+      style={[
+        {
+          position: "absolute",
+          right: ROW_MENU_RIGHT,
+          top: ROW_MENU_TOP,
+          width: ROW_MENU_SIZE,
+          height: ROW_MENU_SIZE,
+          zIndex: 1,
+          borderRadius: 6,
+          alignItems: "center",
+          justifyContent: "center",
+        },
+        webTransition,
+      ]}
+    >
+      <Icon name="MoreHorizontal" size={ROW_MENU_ICON_SIZE} color={lit ? theme.colors.foreground : theme.colors.foregroundMuted} />
+    </Pressable>
   );
 }
 
@@ -824,10 +906,12 @@ interface MenuEntry {
 }
 
 interface MenuState {
-  /** Position inside the sidebar, where the right-click happened. */
+  /** Position inside the sidebar, where the menu opened. */
   x: number;
   y: number;
   items: MenuEntry[];
+  /** Row whose menu is open, so its three-dot stays visible while the pointer is on the backdrop. */
+  rowId?: string;
 }
 
 const MENU_W = 210;
@@ -1143,6 +1227,7 @@ function IconButton({
   selected,
   size = 16,
   box,
+  iconColor,
 }: {
   theme: PluginTheme;
   hoverBg: string;
@@ -1153,6 +1238,8 @@ function IconButton({
   size?: number;
   /** Button square size; defaults to the icon size plus 12. */
   box?: number;
+  /** Fixed icon colour (e.g. the accent pin); otherwise dimmed until hovered. */
+  iconColor?: string;
 }) {
   const [ref, hover] = useHover();
   const press = useRef(new Animated.Value(1)).current;
@@ -1182,7 +1269,7 @@ function IconButton({
           webTransition,
         ]}
       >
-        <Icon name={icon} size={size} color={lit ? theme.colors.foreground : theme.colors.foregroundMuted} />
+        <Icon name={icon} size={size} color={iconColor ?? (lit ? theme.colors.foreground : theme.colors.foregroundMuted)} />
       </Pressable>
     </Animated.View>
   );

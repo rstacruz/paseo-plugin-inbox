@@ -63,11 +63,12 @@
   }
   .section-body {}
   .row { margin: 0 6px; }
-  .row-main { border-radius: 8px; padding: 2px 0 6px; }
+  .row-main { position: relative; min-height: 58px; border-radius: 8px; padding: 2px 0 6px; }
   .row-main.active { background: var(--active); }
   .row-main.hovered:not(.active) { background: var(--hover); }
-  .row-top { display: flex; align-items: center; height: 28px; padding: 2px 4px 0 10px; }
-  .row-pin { width: 20px; height: 20px; display: grid; place-items: center; color: var(--muted); flex: 0 0 auto; }
+  .row-top { display: flex; align-items: center; height: 28px; padding: 2px 6.5px 0 10px; }
+  .row-top-meta { display: flex; align-items: center; height: 28px; flex: 0 0 auto; }
+  .row-pin { width: 20px; height: 20px; display: grid; place-items: center; color: var(--accent); flex: 0 0 auto; }
   .row-title {
     flex: 1; min-width: 0; font-size: 14px; line-height: 20px; font-weight: 500;
     color: var(--fg); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
@@ -86,7 +87,7 @@
     color: var(--muted); background: transparent; border: 0; padding: 0; cursor: pointer;
   }
   .action-btn.selected { background: var(--active); color: var(--fg); }
-  .row-bottom { display: flex; align-items: center; padding-left: 10px; }
+  .row-bottom { display: flex; align-items: center; padding-left: 10px; padding-right: 36px; }
   .row-bottom.has-host { align-items: flex-start; }
   .row-meta { flex: 1; min-width: 0; }
   .meta-line { display: flex; align-items: center; gap: 4px; color: var(--muted); font-size: 12px; line-height: 18px; }
@@ -94,6 +95,12 @@
   .meta-line .name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .meta-line.host { opacity: .7; margin-top: 1px; }
   .row.working .meta-line.project { opacity: .7; }
+  .row-menu {
+    position: absolute; right: 4px; top: 28px; width: 28px; height: 28px;
+    border-radius: 6px; display: grid; place-items: center; color: var(--muted);
+    background: transparent; border: 0; padding: 0; cursor: pointer;
+  }
+  .row-main.hovered .row-menu, .row-main.menu-open .row-menu { color: var(--fg); }
   .pr-chip { display: flex; align-items: center; gap: 4px; flex: 0 0 auto; padding: 2px 10px 2px 8px; font-size: 12px; line-height: 18px; }
   .tone-success { color: var(--green); }
   .tone-pending { color: var(--amber); }
@@ -135,9 +142,8 @@
       </div><div class="section-body"><div class="row recede">
       <div class="row-main">
         <div class="row-top">
-          <span class="row-pin" title="Unpin" aria-label="Unpin"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 17v5"/><path d="M9 10.6a2 2 0 0 1-1 1.7V15h8v-2.7a2 2 0 0 1-1-1.7L14 5h1V3H9v2h1z"/></svg></span>
           <span class="row-title">Release checklist for v2.4</span>
-          <div class="row-slot"><span class="time">2h</span></div>
+          <div class="row-top-meta"><span class="row-pin" title="Unpin" aria-label="Unpin"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 17v5"/><path d="M9 10.6a2 2 0 0 1-1 1.7V15h8v-2.7a2 2 0 0 1-1-1.7L14 5h1V3H9v2h1z"/></svg></span><div class="row-slot"><span class="time">2h</span></div></div>
         </div>
         <div class="row-bottom">
           <div class="row-meta">
@@ -146,6 +152,7 @@
           </div>
           
         </div>
+        <button class="row-menu" type="button" title="More actions for Release checklist for v2.4" aria-label="More actions for Release checklist for v2.4"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/><circle cx="5" cy="12" r="1"/></svg></button>
       </div>
       
     </div></div></section>
@@ -159,9 +166,8 @@
       </div><div class="section-body"><div class="row">
       <div class="row-main active hovered">
         <div class="row-top">
-          
           <span class="row-title">Add rate limiting to the upload endpoint</span>
-          <div class="row-slot"><div class="row-actions"><button class="action-btn" type="button" title="Snooze" aria-label="Snooze"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg></button><button class="action-btn" type="button" title="Done (archive)" aria-label="Done (archive)"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></button></div></div>
+          <div class="row-top-meta"><div class="row-slot"><div class="row-actions"><button class="action-btn" type="button" title="Snooze" aria-label="Snooze"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg></button><button class="action-btn" type="button" title="Done (archive)" aria-label="Done (archive)"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></button></div></div></div>
         </div>
         <div class="row-bottom">
           <div class="row-meta">
@@ -170,15 +176,15 @@
           </div>
           <span class="pr-chip tone-success" role="link" title="Pull request 128" aria-label="Pull request 128"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="18" r="3"/><circle cx="6" cy="6" r="3"/><path d="M13 6h3a2 2 0 0 1 2 2v7"/><line x1="6" x2="6" y1="9" y2="21"/></svg><span>128</span></span>
         </div>
+        <button class="row-menu" type="button" title="More actions for Add rate limiting to the upload endpoint" aria-label="More actions for Add rate limiting to the upload endpoint"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/><circle cx="5" cy="12" r="1"/></svg></button>
       </div>
       
     </div>
 <div class="row">
       <div class="row-main">
         <div class="row-top">
-          
           <span class="row-title">Approve migration for the orders table</span>
-          <div class="row-slot"><span class="status tone-approval"><span class="status-ic"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><path d="M12 17h.01"/></svg></span><span>Needs you</span></span></div>
+          <div class="row-top-meta"><div class="row-slot"><span class="status tone-approval"><span class="status-ic"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><path d="M12 17h.01"/></svg></span><span>Needs you</span></span></div></div>
         </div>
         <div class="row-bottom">
           <div class="row-meta">
@@ -187,15 +193,15 @@
           </div>
           
         </div>
+        <button class="row-menu" type="button" title="More actions for Approve migration for the orders table" aria-label="More actions for Approve migration for the orders table"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/><circle cx="5" cy="12" r="1"/></svg></button>
       </div>
       
     </div>
 <div class="row">
       <div class="row-main">
         <div class="row-top">
-          
           <span class="row-title">Fix flaky login test on Android</span>
-          <div class="row-slot"><span class="status tone-failed"><span class="status-ic"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><line x1="12" x2="12" y1="8" y2="12"/><line x1="12" x2="12.01" y1="16" y2="16"/></svg></span><span>Failed</span></span></div>
+          <div class="row-top-meta"><div class="row-slot"><span class="status tone-failed"><span class="status-ic"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><line x1="12" x2="12" y1="8" y2="12"/><line x1="12" x2="12.01" y1="16" y2="16"/></svg></span><span>Failed</span></span></div></div>
         </div>
         <div class="row-bottom">
           <div class="row-meta">
@@ -204,15 +210,15 @@
           </div>
           <span class="pr-chip tone-success" role="link" title="Pull request 57" aria-label="Pull request 57"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="18" r="3"/><circle cx="6" cy="6" r="3"/><path d="M13 6h3a2 2 0 0 1 2 2v7"/><line x1="6" x2="6" y1="9" y2="21"/></svg><span>57</span><span class="pr-check"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m15 9-6 6"/><path d="m9 9 6 6"/></svg></span></span>
         </div>
+        <button class="row-menu" type="button" title="More actions for Fix flaky login test on Android" aria-label="More actions for Fix flaky login test on Android"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/><circle cx="5" cy="12" r="1"/></svg></button>
       </div>
       
     </div>
 <div class="row">
       <div class="row-main">
         <div class="row-top">
-          
           <span class="row-title">Rewrite the getting-started guide</span>
-          <div class="row-slot"><span class="status tone-woke"><span class="status-ic"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2 2"/><path d="M5 3 2 6"/><path d="m22 6-3-3"/><path d="M6.38 18.7 4 21"/><path d="M17.64 18.67 20 21"/></svg></span><span>Woke</span></span></div>
+          <div class="row-top-meta"><div class="row-slot"><span class="status tone-woke"><span class="status-ic"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2 2"/><path d="M5 3 2 6"/><path d="m22 6-3-3"/><path d="M6.38 18.7 4 21"/><path d="M17.64 18.67 20 21"/></svg></span><span>Woke</span></span></div></div>
         </div>
         <div class="row-bottom">
           <div class="row-meta">
@@ -221,15 +227,15 @@
           </div>
           
         </div>
+        <button class="row-menu" type="button" title="More actions for Rewrite the getting-started guide" aria-label="More actions for Rewrite the getting-started guide"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/><circle cx="5" cy="12" r="1"/></svg></button>
       </div>
       
     </div>
 <div class="row recede">
       <div class="row-main">
         <div class="row-top">
-          
           <span class="row-title">Document rate-limit behavior in the API guide</span>
-          <div class="row-slot"><span class="time">6h</span></div>
+          <div class="row-top-meta"><div class="row-slot"><span class="time">6h</span></div></div>
         </div>
         <div class="row-bottom">
           <div class="row-meta">
@@ -238,6 +244,7 @@
           </div>
           <span class="pr-chip tone-merged" role="link" title="Pull request 119" aria-label="Pull request 119"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="18" r="3"/><circle cx="6" cy="6" r="3"/><path d="M6 21V9a9 9 0 0 0 9 9"/></svg><span>119</span></span>
         </div>
+        <button class="row-menu" type="button" title="More actions for Document rate-limit behavior in the API guide" aria-label="More actions for Document rate-limit behavior in the API guide"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/><circle cx="5" cy="12" r="1"/></svg></button>
       </div>
       
     </div></div></section>
@@ -251,9 +258,8 @@
       </div><div class="section-body"><div class="row recede working">
       <div class="row-main">
         <div class="row-top">
-          
           <span class="row-title">Dark mode for the settings page</span>
-          <div class="row-slot"><span class="status tone-working"><span class="status-ic spin"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-6.219-8.56"/></svg></span><span>42s</span></span></div>
+          <div class="row-top-meta"><div class="row-slot"><span class="status tone-working"><span class="status-ic spin"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-6.219-8.56"/></svg></span><span>42s</span></span></div></div>
         </div>
         <div class="row-bottom">
           <div class="row-meta">
@@ -262,15 +268,15 @@
           </div>
           
         </div>
+        <button class="row-menu" type="button" title="More actions for Dark mode for the settings page" aria-label="More actions for Dark mode for the settings page"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/><circle cx="5" cy="12" r="1"/></svg></button>
       </div>
       
     </div>
 <div class="row recede working">
       <div class="row-main">
         <div class="row-top">
-          
           <span class="row-title">Upgrade Postgres to 17 in staging</span>
-          <div class="row-slot"><span class="status tone-working"><span class="status-ic spin"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-6.219-8.56"/></svg></span><span>6m</span></span></div>
+          <div class="row-top-meta"><div class="row-slot"><span class="status tone-working"><span class="status-ic spin"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-6.219-8.56"/></svg></span><span>6m</span></span></div></div>
         </div>
         <div class="row-bottom">
           <div class="row-meta">
@@ -279,6 +285,7 @@
           </div>
           
         </div>
+        <button class="row-menu" type="button" title="More actions for Upgrade Postgres to 17 in staging" aria-label="More actions for Upgrade Postgres to 17 in staging"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/><circle cx="5" cy="12" r="1"/></svg></button>
       </div>
       
     </div></div></section>

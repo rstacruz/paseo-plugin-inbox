@@ -317,6 +317,8 @@ const PATHS: Record<string, string> = {
   Trash2:
     '<path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><line x1="10" y1="11" x2="10" y2="17"/><line x1="14" y1="11" x2="14" y2="17"/>',
   Check: '<path d="M20 6 9 17l-5-5"/>',
+  MoreHorizontal:
+    '<circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/><circle cx="5" cy="12" r="1"/>',
   Pin: '<path d="M12 17v5"/><path d="M9 10.6a2 2 0 0 1-1 1.7V15h8v-2.7a2 2 0 0 1-1-1.7L14 5h1V3H9v2h1z"/>',
   Folder:
     '<path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/>',
@@ -443,9 +445,8 @@ function renderRow(
   return `<div class="${rowClasses.join(" ")}">
       <div class="${mainClasses.join(" ")}">
         <div class="row-top">
-          ${pin}
           <span class="row-title">${esc(title)}</span>
-          <div class="row-slot">${slot}</div>
+          <div class="row-top-meta">${pin}<div class="row-slot">${slot}</div></div>
         </div>
         <div class="row-bottom${hasHost ? " has-host" : ""}">
           <div class="row-meta">
@@ -454,6 +455,7 @@ function renderRow(
           </div>
           ${prHtml}
         </div>
+        <button class="row-menu" type="button" title="More actions for ${esc(title)}" aria-label="More actions for ${esc(title)}">${icon("MoreHorizontal", 15)}</button>
       </div>
       ${chips}
     </div>`;
@@ -602,11 +604,12 @@ const PANEL_CSS = `
   }
   .section-body {}
   .row { margin: 0 6px; }
-  .row-main { border-radius: 8px; padding: 2px 0 6px; }
+  .row-main { position: relative; min-height: 58px; border-radius: 8px; padding: 2px 0 6px; }
   .row-main.active { background: var(--active); }
   .row-main.hovered:not(.active) { background: var(--hover); }
-  .row-top { display: flex; align-items: center; height: 28px; padding: 2px 4px 0 10px; }
-  .row-pin { width: 20px; height: 20px; display: grid; place-items: center; color: var(--muted); flex: 0 0 auto; }
+  .row-top { display: flex; align-items: center; height: 28px; padding: 2px 6.5px 0 10px; }
+  .row-top-meta { display: flex; align-items: center; height: 28px; flex: 0 0 auto; }
+  .row-pin { width: 20px; height: 20px; display: grid; place-items: center; color: var(--accent); flex: 0 0 auto; }
   .row-title {
     flex: 1; min-width: 0; font-size: 14px; line-height: 20px; font-weight: 500;
     color: var(--fg); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
@@ -625,7 +628,7 @@ const PANEL_CSS = `
     color: var(--muted); background: transparent; border: 0; padding: 0; cursor: pointer;
   }
   .action-btn.selected { background: var(--active); color: var(--fg); }
-  .row-bottom { display: flex; align-items: center; padding-left: 10px; }
+  .row-bottom { display: flex; align-items: center; padding-left: 10px; padding-right: 36px; }
   .row-bottom.has-host { align-items: flex-start; }
   .row-meta { flex: 1; min-width: 0; }
   .meta-line { display: flex; align-items: center; gap: 4px; color: var(--muted); font-size: 12px; line-height: 18px; }
@@ -633,6 +636,12 @@ const PANEL_CSS = `
   .meta-line .name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .meta-line.host { opacity: .7; margin-top: 1px; }
   .row.working .meta-line.project { opacity: .7; }
+  .row-menu {
+    position: absolute; right: 4px; top: 28px; width: 28px; height: 28px;
+    border-radius: 6px; display: grid; place-items: center; color: var(--muted);
+    background: transparent; border: 0; padding: 0; cursor: pointer;
+  }
+  .row-main.hovered .row-menu, .row-main.menu-open .row-menu { color: var(--fg); }
   .pr-chip { display: flex; align-items: center; gap: 4px; flex: 0 0 auto; padding: 2px 10px 2px 8px; font-size: 12px; line-height: 18px; }
   .tone-success { color: var(--green); }
   .tone-pending { color: var(--amber); }
