@@ -34,8 +34,8 @@ async function main() {
   assert.ok(demo.includes("42"), "demo shows a pull request number");
   assert.ok(catalogue.includes("Inbox zero"), "archive frame shows the empty inbox state");
   assert.ok(
-    catalogue.includes(`Show more (${archivedCount - 10} left)`),
-    "archive frame collapses past the first ten archived rows",
+    catalogue.includes(`Show more (${archivedCount - 6} left)`),
+    "archive frame collapses past the first six archived rows",
   );
   assert.ok(!demo.toLowerCase().includes("blood"), "demo fixture stays generic");
   assert.ok(!catalogue.toLowerCase().includes("blood"), "catalogue fixture stays generic");
