@@ -73,6 +73,8 @@
   .status { display: flex; align-items: center; gap: 4px; padding: 0 4px; font-size: 12px; font-weight: 500; line-height: 18px; }
   .status-ic { display: grid; place-items: center; flex: 0 0 auto; }
   .status-ic.spin { animation: spin 1.1s linear infinite; }
+  .status-dot { width: 13px; height: 13px; display: grid; place-items: center; flex: 0 0 auto; }
+  .status-dot::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
   .status.tone-muted { color: var(--muted); }
   .time { padding: 0 4px; font-size: 12px; line-height: 18px; color: var(--muted); }
   .row-bottom { display: flex; align-items: center; padding-left: 10px; padding-right: 31px; padding-top: 2px; }
@@ -186,7 +188,7 @@
       <div class="row-main">
         <div class="row-top">
           <span class="row-title">Add rate limiting to the upload endpoint</span>
-          <div class="row-top-meta"><div class="row-slot"><span class="status tone-finished"><span class="status-ic"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></svg></span><span>Finished</span></span></div></div>
+          <div class="row-top-meta"><div class="row-slot"><span class="status tone-finished"><span class="status-dot" aria-hidden="true"></span><span>12m</span></span></div></div>
         </div>
         <div class="row-bottom">
           <div class="row-meta">
@@ -351,7 +353,7 @@
       <div class="row-main">
         <div class="row-top">
           <span class="row-title">Add rate limiting to the upload endpoint</span>
-          <div class="row-top-meta"><div class="row-slot"><span class="status tone-finished"><span class="status-ic"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></svg></span><span>Finished</span></span></div></div>
+          <div class="row-top-meta"><div class="row-slot"><span class="status tone-finished"><span class="status-dot" aria-hidden="true"></span><span>12m</span></span></div></div>
         </div>
         <div class="row-bottom has-host">
           <div class="row-meta">
@@ -498,7 +500,7 @@
       <div class="row-main">
         <div class="row-top">
           <span class="row-title">Add rate limiting to the upload endpoint</span>
-          <div class="row-top-meta"><div class="row-slot"><span class="status tone-finished"><span class="status-ic"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></svg></span><span>Finished</span></span></div></div>
+          <div class="row-top-meta"><div class="row-slot"><span class="status tone-finished"><span class="status-dot" aria-hidden="true"></span><span>12m</span></span></div></div>
         </div>
         <div class="row-bottom">
           <div class="row-meta">

@@ -403,10 +403,13 @@ function renderRow(
   let slot = "";
   if (status) {
     const spin = status.spin ? " spin" : "";
+    const main = status.dot
+      ? `<span class="status-dot" aria-hidden="true"></span>`
+      : `<span class="status-ic${spin}">${status.icon ? icon(status.icon, 13) : ""}</span>`;
     const extra = status.extraIcon
       ? `<span class="status-ic tone-${status.extraTone ?? status.tone}">${icon(status.extraIcon, 13)}</span>`
       : "";
-    slot = `<span class="status tone-${status.tone}"><span class="status-ic${spin}">${icon(status.icon, 13)}</span>${extra}<span>${esc(status.text)}</span></span>`;
+    slot = `<span class="status tone-${status.tone}">${main}${extra}<span>${esc(status.text)}</span></span>`;
   } else if (section === "snoozed" && entry?.snoozedUntil != null) {
     slot = `<span class="status tone-muted"><span class="status-ic">${icon("AlarmClock", 13)}</span><span>${esc(snoozeWakeLabel(entry.snoozedUntil, now))}</span></span>`;
   } else {
@@ -606,6 +609,8 @@ const PANEL_CSS = `
   .status { display: flex; align-items: center; gap: 4px; padding: 0 4px; font-size: 12px; font-weight: 500; line-height: 18px; }
   .status-ic { display: grid; place-items: center; flex: 0 0 auto; }
   .status-ic.spin { animation: spin 1.1s linear infinite; }
+  .status-dot { width: 13px; height: 13px; display: grid; place-items: center; flex: 0 0 auto; }
+  .status-dot::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
   .status.tone-muted { color: var(--muted); }
   .time { padding: 0 4px; font-size: 12px; line-height: 18px; color: var(--muted); }
   .row-bottom { display: flex; align-items: center; padding-left: 10px; padding-right: 31px; padding-top: 2px; }

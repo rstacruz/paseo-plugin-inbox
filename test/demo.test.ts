@@ -19,10 +19,11 @@ async function main() {
     assert.ok(sidebar.includes(label), `sidebar source is missing section label: ${label}`);
     assert.ok(demo.includes(label), `demo page is missing section label: ${label}`);
   }
-  for (const label of ["Needs you", "Failed", "Woke", "Finished"]) {
+  for (const label of ["Needs you", "Failed", "Woke"]) {
     assert.ok(shared.includes(label), `shared inbox logic is missing status label: ${label}`);
     assert.ok(demo.includes(label), `demo page is missing status label: ${label}`);
   }
+  assert.ok(demo.includes("status-dot"), "finished unread rows show a filled dot");
   // A running agent settled during its turn keeps its timer and shows a settle mark next to the spinner.
   const settlingDemo = renderDemoPage(
     { ...fixture, state: { ...fixture.state, "postgres-17": applyOp({}, "settle", NOW) } },

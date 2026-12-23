@@ -673,7 +673,15 @@ function Row({
     const c = toneColor(theme, status.tone);
     slot = (
       <Pressable accessibilityRole="button" accessibilityLabel={title} onPress={open} style={{ flexDirection: "row", alignItems: "center", gap: 4, paddingHorizontal: 4 }}>
-        {status.spin ? <Spinning name={status.icon} color={c} /> : <Icon name={status.icon} size={13} color={c} />}
+        {status.dot ? (
+          <View style={{ width: 13, height: 13, alignItems: "center", justifyContent: "center" }}>
+            <View style={{ width: 7, height: 7, borderRadius: 3.5, backgroundColor: c }} />
+          </View>
+        ) : status.spin ? (
+          <Spinning name={status.icon ?? "LoaderCircle"} color={c} />
+        ) : (
+          <Icon name={status.icon ?? "Circle"} size={13} color={c} />
+        )}
         {status.extraIcon ? <Icon name={status.extraIcon} size={13} color={toneColor(theme, status.extraTone ?? status.tone)} /> : null}
         <Text style={{ color: c, fontSize: FONT.meta, fontWeight: "500" }}>{status.text}</Text>
       </Pressable>

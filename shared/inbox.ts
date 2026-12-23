@@ -264,7 +264,10 @@ export type StatusTone = "approval" | "working" | "failed" | "finished" | "woke"
 export interface RowStatus {
   text: string;
   tone: StatusTone;
-  icon: string;
+  /** Lucide icon; omitted when a filled dot is used. */
+  icon?: string;
+  /** Draw a filled dot instead of an icon (finished, unread). */
+  dot?: boolean;
   /** The running status icon spins. */
   spin?: boolean;
   /** Optional icon next to the main one, such as Check while a running agent is queued to settle. */
@@ -290,7 +293,7 @@ export function rowStatus(
   }
   if (ws.status === "failed") return { text: "Failed", tone: "failed", icon: "CircleAlert" };
   if (e?.woke && isUnread(e)) return { text: "Woke", tone: "woke", icon: "AlarmClock" };
-  if (isUnread(e)) return { text: "Finished", tone: "finished", icon: "CircleCheck" };
+  if (isUnread(e)) return { text: relativeTime(activityTime(ws, e), now), tone: "finished", dot: true };
   return null;
 }
 
