@@ -630,7 +630,7 @@ function Row({
   } else if (settling) {
     settleItem = { icon: "Undo2", label: "Cancel settle", onPress: () => exit("unsettle") };
   } else {
-    settleItem = { icon: "Layers", label: "Settle", onPress: () => exit("settle") };
+    settleItem = { icon: "Check", label: "Settle", onPress: () => exit("settle") };
   }
 
   const triage: MenuEntry[] = [];

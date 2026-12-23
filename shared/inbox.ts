@@ -267,7 +267,7 @@ export interface RowStatus {
   icon: string;
   /** The running status icon spins. */
   spin?: boolean;
-  /** Optional icon next to the main one, such as Layers while a running agent is queued to settle. */
+  /** Optional icon next to the main one, such as Check while a running agent is queued to settle. */
   extraIcon?: string;
   extraTone?: StatusTone;
 }
@@ -286,7 +286,7 @@ export function rowStatus(
     const since = ms(ws.statusEnteredAt);
     const running: RowStatus = { text: elapsedLabel(since, now), tone: "working", icon: "LoaderCircle", spin: true };
     // Queued to settle: keep the spinner and elapsed time, with a settle icon next to the spinner.
-    return isSettling(ws, e) ? { ...running, extraIcon: "Layers", extraTone: "finished" } : running;
+    return isSettling(ws, e) ? { ...running, extraIcon: "Check", extraTone: "finished" } : running;
   }
   if (ws.status === "failed") return { text: "Failed", tone: "failed", icon: "CircleAlert" };
   if (e?.woke && isUnread(e)) return { text: "Woke", tone: "woke", icon: "AlarmClock" };

@@ -122,7 +122,7 @@ function ws(over: Partial<PluginWorkspaceSnapshot> = {}): PluginWorkspaceSnapsho
   assert.equal(settling?.text, "29s");
   assert.equal(settling?.icon, "LoaderCircle");
   assert.ok(settling?.spin);
-  assert.equal(settling?.extraIcon, "Layers");
+  assert.equal(settling?.extraIcon, "Check");
   assert.equal(settling?.extraTone, "finished");
   const e = onAttention({}, "finished", T0);
   assert.equal(rowStatus(ws(), e, "inbox", T0)?.text, "Finished");
