@@ -131,25 +131,33 @@ function useContextMenu(ref: React.RefObject<View | null>, onOpen: (clientX: num
  * The workspace's pull request as Paseo's daemon reports it. The plugin's workspace snapshot has no PR, so this reads Paseo's own workspace record:
  * fetched once when the row mounts, then kept current by the daemon's workspace updates.
  */
-function usePullRequest(wsRef: WorkspaceRef): PullRequestBadge | null {
+function usePullRequest(wsRef: WorkspaceRef) {
   const paseo = usePaseo();
+  // Cached workspaces stay listed while a host reconnects, but its API only resolves while online.
+  const online = useHosts().some((h) => h.serverId === wsRef.hostId && h.status === "online");
   const [badge, setBadge] = useState<PullRequestBadge | null>(null);
   useEffect(() => {
-    const handle = paseo.workspaces.ref(wsRef);
+    if (!online) return;
     let alive = true;
-    const read = () => {
-      if (!alive) return;
-      const next = pullRequestBadge(handle.current()?.githubRuntime?.pullRequest);
-      setBadge((prev) => (JSON.stringify(prev) === JSON.stringify(next) ? prev : next));
-    };
-    // A handle made from an id has no record until it is fetched.
-    void handle.refresh().then(read, () => {});
-    const unsubscribe = handle.subscribe(read);
+    let unsubscribe: (() => void) | undefined;
+    try {
+      const handle = paseo.workspaces.ref(wsRef);
+      const read = () => {
+        if (!alive) return;
+        const next = pullRequestBadge(handle.current()?.githubRuntime?.pullRequest);
+        setBadge((prev) => (JSON.stringify(prev) === JSON.stringify(next) ? prev : next));
+      };
+      // A handle made from an id has no record until it is fetched.
+      void handle.refresh().then(read, () => {});
+      unsubscribe = handle.subscribe(read);
+    } catch {
+      // The host disconnected between this row rendering and the effect running.
+    }
     return () => {
       alive = false;
-      unsubscribe();
+      unsubscribe?.();
     };
-  }, [paseo, wsRef.key]);
+  }, [paseo, wsRef.key, wsRef.hostId, online]);
   return badge;
 }
 
