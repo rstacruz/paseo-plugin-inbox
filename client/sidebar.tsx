@@ -656,7 +656,6 @@ function Row({
   if (ws.branch) links.push({ icon: "GitBranch", label: "Copy branch name", onPress: () => copy(ws.branch!, "Branch name copied") });
 
   menuContent.current = () => ({
-    title,
     groups: [
       triage,
       organize,
@@ -897,9 +896,8 @@ interface MenuEntry {
   tone?: "danger";
 }
 
-/** Menu content: the row's title as a header and related actions grouped under dividers. */
+/** Menu content: related actions grouped under dividers. */
 interface MenuContent {
-  title?: string;
   groups: MenuEntry[][];
 }
 
@@ -912,7 +910,6 @@ interface MenuState extends MenuContent {
 
 const MENU_W = 232;
 const MENU_ITEM_H = 36;
-const MENU_HEADER_H = 34;
 /** A 1px line plus 4px margins either side. */
 const MENU_DIVIDER_H = 9;
 const MENU_PAD = 6;
@@ -952,8 +949,8 @@ function MenuLayer({
     };
   }, [onClose]);
   const itemCount = menu.groups.reduce((n, group) => n + group.length, 0);
-  const dividerCount = Math.max(0, menu.groups.length - 1) + (menu.title ? 1 : 0);
-  const height = MENU_PAD * 2 + (menu.title ? MENU_HEADER_H : 0) + itemCount * MENU_ITEM_H + dividerCount * MENU_DIVIDER_H;
+  const dividerCount = Math.max(0, menu.groups.length - 1);
+  const height = MENU_PAD * 2 + itemCount * MENU_ITEM_H + dividerCount * MENU_DIVIDER_H;
   const left = Math.max(6, Math.min(menu.x, size.width - MENU_W - 6));
   const top = Math.max(6, Math.min(menu.y, size.height - height - 6));
   const divider = <View style={{ height: 1, marginVertical: 4, marginHorizontal: 4, backgroundColor: theme.colors.border }} />;
@@ -976,16 +973,6 @@ function MenuLayer({
           boxShadow: "0 8px 24px rgba(0,0,0,0.25)",
         }}
       >
-        {menu.title ? (
-          <>
-            <View style={{ height: MENU_HEADER_H, justifyContent: "center", paddingHorizontal: 10 }}>
-              <Text numberOfLines={1} accessibilityRole="header" style={{ color: theme.colors.foregroundMuted, fontSize: FONT.meta, fontWeight: "600" }}>
-                {menu.title}
-              </Text>
-            </View>
-            {divider}
-          </>
-        ) : null}
         {menu.groups.map((group, gi) => (
           <View key={gi}>
             {gi > 0 ? divider : null}
