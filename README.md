@@ -1,6 +1,6 @@
 # Inbox Panel for Paseo
 
-A [Paseo](https://paseo.sh) plugin that replaces the sidebar with an email-style inbox of agents: what needs you stays in the inbox, archive it when you are done, snooze or pin the rest. See [OVERVIEW.md](OVERVIEW.md) for how it behaves.
+A [Paseo](https://paseo.sh) plugin that replaces the sidebar with an email-style inbox of agents: what needs you stays in the inbox, settle it when you are finished, snooze or pin the rest. See [OVERVIEW.md](OVERVIEW.md) for how it behaves.
 
 ![Inbox Panel sidebar demo](demo/inbox-panel-demo.png)
 

@@ -52,7 +52,7 @@ const SECTION_TITLE: Record<Section, string> = {
   inbox: "Inbox",
   working: "Running",
   snoozed: "Snoozed",
-  settled: "Archived",
+  settled: "Settled",
 };
 
 const SHELVES: readonly Section[] = ["working", "snoozed", "settled"];
@@ -227,23 +227,23 @@ if (tomorrowPreset && mondayPreset) {
   );
 }
 
-// Archived: settle from oldest to newest so the drawer's settledAt ordering is exercised.
-const ARCHIVED = [
-  ["archived-release-notes", "Summarize weekly release notes", "web-app", 1],
-  ["archived-flags", "Clean up unused feature flags", "api-server", 3],
-  ["archived-error-docs", "Update API error docs", "docs", 5],
-  ["archived-ci-keys", "Migrate CI cache keys", "infra", 8],
-  ["archived-snapshots", "Trim old staging snapshots", "infra", 12],
-  ["archived-timeout", "Investigate intermittent timeout", "api-server", 18],
-  ["archived-node", "Bump Node to 24 in tooling", "web-app", 24],
-  ["archived-rollback", "Document deploy rollback steps", "docs", 30],
-  ["archived-auth", "Remove legacy auth adapter", "api-server", 38],
-  ["archived-lockfile", "Refresh dependency lockfile", "web-app", 48],
-  ["archived-billing-smoke", "Add smoke test for billing", "api-server", 60],
-  ["archived-status-page", "Retire the old status page", "docs", 72],
+// Settled: settle from oldest to newest so the drawer's settledAt ordering is exercised.
+const SETTLED = [
+  ["settled-release-notes", "Summarize weekly release notes", "web-app", 1],
+  ["settled-flags", "Clean up unused feature flags", "api-server", 3],
+  ["settled-error-docs", "Update API error docs", "docs", 5],
+  ["settled-ci-keys", "Migrate CI cache keys", "infra", 8],
+  ["settled-snapshots", "Trim old staging snapshots", "infra", 12],
+  ["settled-timeout", "Investigate intermittent timeout", "api-server", 18],
+  ["settled-node", "Bump Node to 24 in tooling", "web-app", 24],
+  ["settled-rollback", "Document deploy rollback steps", "docs", 30],
+  ["settled-auth", "Remove legacy auth adapter", "api-server", 38],
+  ["settled-lockfile", "Refresh dependency lockfile", "web-app", 48],
+  ["settled-billing-smoke", "Add smoke test for billing", "api-server", 60],
+  ["settled-status-page", "Retire the old status page", "docs", 72],
 ] as const;
 
-for (const [id, title, project, hours] of ARCHIVED) {
+for (const [id, title, project, hours] of SETTLED) {
   const settled = NOW - hours * HOUR;
   add(
     makeWs(id, title, project, hours % 2 === 0 ? "local" : "studio", {
@@ -290,7 +290,7 @@ export interface SectionSpec {
   shown?: readonly string[];
   /** Section header count; 0 hides the section (except the always-visible Inbox). Defaults to the real count. */
   total?: number;
-  /** Snoozed and Archived start collapsed; Pinned, Inbox and Running start open. */
+  /** Snoozed and Settled start collapsed; Pinned, Inbox and Running start open. */
   collapsed?: boolean;
   flags?: Readonly<Record<string, RowFlags>>;
 }
@@ -315,10 +315,10 @@ const PATHS: Record<string, string> = {
     '<polyline points="22 12 16 12 14 15 10 15 8 12 2 12"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/>',
   ChevronDown: '<path d="m6 9 6 6 6-6"/>',
   ChevronsDown: '<path d="m7 6 5 5 5-5"/><path d="m7 13 5 5 5-5"/>',
-  CheckCheck: '<path d="M18 6 7 17l-5-5"/><path d="m22 10-7.5 7.5L13 16"/>',
+  Layers:
+    '<path d="M12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83z"/><path d="M2 12a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 12"/><path d="M2 17a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 17"/>',
   Trash2:
     '<path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><line x1="10" y1="11" x2="10" y2="17"/><line x1="14" y1="11" x2="14" y2="17"/>',
-  Check: '<path d="M20 6 9 17l-5-5"/>',
   MoreHorizontal:
     '<circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/><circle cx="5" cy="12" r="1"/>',
   Pin: '<path d="M12 17v5"/><path d="M9 10.6a2 2 0 0 1-1 1.7V15h8v-2.7a2 2 0 0 1-1-1.7L14 5h1V3H9v2h1z"/>',
@@ -483,7 +483,7 @@ export function renderPanel(fx: Fixture, spec: PanelSpec, now = NOW) {
 
     let trailing = "";
     if (section === "inbox" && total > 0) {
-      trailing = `<button class="icon-btn" type="button" title="Mark all done (archive)" aria-label="Mark all done (archive)">${icon("CheckCheck", 16)}</button>`;
+      trailing = `<button class="icon-btn" type="button" title="Settle all in inbox" aria-label="Settle all in inbox">${icon("Layers", 16)}</button>`;
     } else if (section === "settled" && total > 0) {
       const label = `Archive all ${total} in Paseo`;
       trailing = `<button class="icon-btn" type="button" title="${esc(label)}" aria-label="${esc(label)}">${icon("Trash2", 16)}</button>`;
@@ -530,7 +530,7 @@ export function renderPanel(fx: Fixture, spec: PanelSpec, now = NOW) {
     );
   }
 
-  return `<aside class="sidebar" role="img" aria-label="Inbox Panel sidebar with pinned, inbox, running, snoozed and archived agents">
+  return `<aside class="sidebar" role="img" aria-label="Inbox Panel sidebar with pinned, inbox, running, snoozed and settled agents">
     <div class="sidebar-scroll">
       ${chunks.join("\n")}
     </div>
@@ -631,7 +631,7 @@ const PANEL_CSS = `
   .tone-approval { color: var(--amber); }
   .tone-working { color: var(--blue); }
   .tone-failed { color: var(--red); }
-  .tone-done { color: var(--green); }
+  .tone-finished { color: var(--green); }
   .tone-woke { color: var(--accent); }
   .snooze-chips { display: flex; flex-wrap: wrap; gap: 6px; padding: 2px 8px 8px; }
   .chip {
@@ -702,13 +702,13 @@ const FRAME_CSS = `
 export function renderCataloguePage(fx: Fixture = fixture, now = NOW) {
   const ordered = orderedSections(fx, now);
   const hidden: SectionSpec = { shown: [], total: 0 };
-  const archived = ordered.settled.map((r) => r.ws.id);
+  const settledIds = ordered.settled.map((r) => r.ws.id);
 
   const frames: { id: string; headline: string; sub: string; scale: number; spec: PanelSpec }[] = [
     {
       id: "overview",
       headline: "Your agents, sorted like email",
-      sub: "What needs you stays in the inbox. Archive it when you're done, snooze or pin the rest.",
+      sub: "What needs you stays in the inbox. Settle it when you're finished, snooze or pin the rest.",
       scale: 1.7,
       spec: {},
     },
@@ -748,9 +748,9 @@ export function renderCataloguePage(fx: Fixture = fixture, now = NOW) {
       },
     },
     {
-      id: "archive",
-      headline: "Done? Archive\u00a0it. Pin the rest",
-      sub: "Archived agents return when they start running again or need you. Undo any row back to the inbox.",
+      id: "settled",
+      headline: "Finished? Settle\u00a0it. Pin the rest",
+      sub: "Settled agents return when they start running again or need you. Undo any row back to the inbox.",
       scale: 1.7,
       spec: {
         inbox: { shown: [], total: 0 },
@@ -758,8 +758,8 @@ export function renderCataloguePage(fx: Fixture = fixture, now = NOW) {
         snoozed: hidden,
         settled: {
           collapsed: false,
-          shown: archived.slice(0, 6),
-          total: archived.length,
+          shown: settledIds.slice(0, 6),
+          total: settledIds.length,
         },
       },
     },

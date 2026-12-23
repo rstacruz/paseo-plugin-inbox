@@ -4,7 +4,7 @@ import type { InboxEntry, InboxOp } from "./contract";
 
 /** Grace period before leaving Running, so items don't jump back and forth between turns. */
 export const GRACE_MS = 2000;
-/** A workspace with nothing unread and no activity for this long counts as archived (computed, never written). */
+/** A workspace with nothing unread and no activity for this long counts as settled (computed, never written). */
 export const AUTO_SETTLE_MS = 7 * 24 * 3600 * 1000;
 
 export type Section = "pinned" | "inbox" | "working" | "snoozed" | "settled";
@@ -83,7 +83,7 @@ export function onAttention(e: InboxEntry, kind: AttentionKind, now: number): In
   return next;
 }
 
-/** Started running again: unarchive. */
+/** Started running again: unsettle and return it to the inbox. */
 export function onTurnStart(e: InboxEntry): InboxEntry {
   return e.settledAt == null ? e : { ...e, settledAt: undefined };
 }
@@ -250,7 +250,7 @@ export function elapsedLabel(since: number, now: number): string {
   return `${Math.floor(s / 3600)}h ${Math.floor((s % 3600) / 60)}m`;
 }
 
-export type StatusTone = "approval" | "working" | "failed" | "done" | "woke";
+export type StatusTone = "approval" | "working" | "failed" | "finished" | "woke";
 
 export interface RowStatus {
   text: string;
@@ -260,14 +260,14 @@ export interface RowStatus {
   spin?: boolean;
 }
 
-/** One status per row (snoozed rows show only their wake time), in t3code's priority: needs you → running → failed → woke → done; otherwise the time. */
+/** One status per row (snoozed rows show only their wake time), in t3code's priority: needs you → running → failed → woke → finished; otherwise the time. */
 export function rowStatus(
   ws: PluginWorkspaceSnapshot,
   e: InboxEntry | undefined,
   section: Section,
   now: number,
 ): RowStatus | null {
-  // Snoozed rows show only when they wake, never Done / Needs you.
+  // Snoozed rows show only when they wake, never Finished / Needs you.
   if (section === "snoozed") return null;
   if (ws.status === "needs_input") return { text: "Needs you", tone: "approval", icon: "MessageCircleQuestion" };
   if (section === "working" || ws.status === "running") {
@@ -276,7 +276,7 @@ export function rowStatus(
   }
   if (ws.status === "failed") return { text: "Failed", tone: "failed", icon: "CircleAlert" };
   if (e?.woke && isUnread(e)) return { text: "Woke", tone: "woke", icon: "AlarmClock" };
-  if (isUnread(e)) return { text: "Done", tone: "done", icon: "CircleCheck" };
+  if (isUnread(e)) return { text: "Finished", tone: "finished", icon: "CircleCheck" };
   return null;
 }
 
