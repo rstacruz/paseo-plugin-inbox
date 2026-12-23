@@ -319,6 +319,8 @@ const PATHS: Record<string, string> = {
   Trash2:
     '<path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><line x1="10" y1="11" x2="10" y2="17"/><line x1="14" y1="11" x2="14" y2="17"/>',
   Check: '<path d="M20 6 9 17l-5-5"/>',
+  MoreHorizontal:
+    '<circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/><circle cx="5" cy="12" r="1"/>',
   Pin: '<path d="M12 17v5"/><path d="M9 10.6a2 2 0 0 1-1 1.7V15h8v-2.7a2 2 0 0 1-1-1.7L14 5h1V3H9v2h1z"/>',
   Folder:
     '<path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/>',
@@ -362,15 +364,11 @@ function hostChip(label: string, selected: boolean, online?: boolean) {
   return `<button class="host-chip${selected ? " selected" : ""}" type="button" aria-pressed="${selected}">${dot}<span>${esc(label)}</span></button>`;
 }
 
-function actionButton(name: string, label: string, selected = false) {
-  return `<button class="action-btn${selected ? " selected" : ""}" type="button" title="${esc(label)}" aria-label="${esc(label)}">${icon(name, 15)}</button>`;
-}
-
 function renderPrChip(badge: PullRequestBadge) {
   const number = badge.number != null ? `<span>${badge.number}</span>` : "";
   const check =
     badge.checks?.tone === "failure"
-      ? `<span class="pr-check">${icon(badge.checks.icon, 13)}</span>`
+      ? `<span class="pr-check tone-${badge.checks.tone}">${icon(badge.checks.icon, 13)}</span>`
       : "";
   const label = `Pull request ${badge.number ?? ""}`.trim();
   return `<span class="pr-chip tone-${badge.tone}" role="link" title="${esc(label)}" aria-label="${esc(label)}">${icon(badge.icon, 13)}${number}${check}</span>`;
@@ -399,26 +397,12 @@ function renderRow(
 ) {
   const { ws, entry } = row;
   const status = rowStatus(ws, entry, section, now);
-  const showActions = !!flags.hovered || !!flags.snoozeOpen;
   const faded = recedes(ws, entry, section);
   const title = ws.title?.trim() || ws.name || "Untitled";
   const badge = fx.badges[ws.id];
 
   let slot = "";
-  if (showActions) {
-    const buttons: string[] = [];
-    if (section === "snoozed") {
-      buttons.push(actionButton("AlarmClockOff", "Wake now"));
-    } else if (section !== "settled") {
-      buttons.push(actionButton("Clock", "Snooze", !!flags.snoozeOpen));
-    }
-    if (section === "settled") {
-      buttons.push(actionButton("Undo2", "Move to inbox"));
-    } else {
-      buttons.push(actionButton("Check", "Done (archive)"));
-    }
-    slot = `<div class="row-actions">${buttons.join("")}</div>`;
-  } else if (status) {
+  if (status) {
     const spin = status.spin ? " spin" : "";
     slot = `<span class="status tone-${status.tone}"><span class="status-ic${spin}">${icon(status.icon, 13)}</span><span>${esc(status.text)}</span></span>`;
   } else if (section === "snoozed" && entry?.snoozedUntil != null) {
@@ -446,9 +430,8 @@ function renderRow(
   return `<div class="${rowClasses.join(" ")}">
       <div class="${mainClasses.join(" ")}">
         <div class="row-top">
-          ${pin}
           <span class="row-title">${esc(title)}</span>
-          <div class="row-slot">${slot}</div>
+          <div class="row-top-meta">${pin}<div class="row-slot">${slot}</div></div>
         </div>
         <div class="row-bottom${hasHost ? " has-host" : ""}">
           <div class="row-meta">
@@ -457,6 +440,7 @@ function renderRow(
           </div>
           ${prHtml}
         </div>
+        <button class="row-menu" type="button" title="More actions for ${esc(title)}" aria-label="More actions for ${esc(title)}">${icon("MoreHorizontal", 15)}</button>
       </div>
       ${chips}
     </div>`;
@@ -605,11 +589,12 @@ const PANEL_CSS = `
   }
   .section-body {}
   .row { margin: 0 6px; }
-  .row-main { border-radius: 8px; padding: 2px 0 6px; }
+  .row-main { position: relative; min-height: 58px; border-radius: 8px; padding: 2px 0 6px; }
   .row-main.active { background: var(--active); }
   .row-main.hovered:not(.active) { background: var(--hover); }
-  .row-top { display: flex; align-items: center; height: 28px; padding: 2px 4px 0 10px; }
-  .row-pin { width: 20px; height: 20px; display: grid; place-items: center; color: var(--muted); flex: 0 0 auto; }
+  .row-top { display: flex; align-items: center; height: 28px; padding: 2px 6.5px 0 10px; }
+  .row-top-meta { display: flex; align-items: center; height: 28px; flex: 0 0 auto; }
+  .row-pin { width: 20px; height: 20px; display: grid; place-items: center; color: var(--accent); flex: 0 0 auto; }
   .row-title {
     flex: 1; min-width: 0; font-size: 14px; line-height: 20px; font-weight: 500;
     color: var(--fg); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
@@ -622,13 +607,7 @@ const PANEL_CSS = `
   .status-ic.spin { animation: spin 1.1s linear infinite; }
   .status.tone-muted { color: var(--muted); }
   .time { padding: 0 4px; font-size: 12px; line-height: 18px; color: var(--muted); }
-  .row-actions { display: flex; align-items: center; gap: 2px; }
-  .action-btn {
-    width: 24px; height: 24px; border-radius: 6px; display: grid; place-items: center;
-    color: var(--muted); background: transparent; border: 0; padding: 0; cursor: pointer;
-  }
-  .action-btn.selected { background: var(--active); color: var(--fg); }
-  .row-bottom { display: flex; align-items: center; padding-left: 10px; }
+  .row-bottom { display: flex; align-items: center; padding-left: 10px; padding-right: 31px; padding-top: 2px; }
   .row-bottom.has-host { align-items: flex-start; }
   .row-meta { flex: 1; min-width: 0; }
   .meta-line { display: flex; align-items: center; gap: 4px; color: var(--muted); font-size: 12px; line-height: 18px; }
@@ -636,7 +615,14 @@ const PANEL_CSS = `
   .meta-line .name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .meta-line.host { opacity: .7; margin-top: 1px; }
   .row.working .meta-line.project { opacity: .7; }
-  .pr-chip { display: flex; align-items: center; gap: 4px; flex: 0 0 auto; padding: 2px 10px 2px 8px; font-size: 12px; line-height: 18px; }
+  .row-menu {
+    position: absolute; right: 4px; top: 28px; width: 28px; height: 28px;
+    border-radius: 6px; display: grid; place-items: center; color: var(--muted);
+    background: transparent; border: 0; padding: 0; cursor: pointer;
+  }
+  .row-main.hovered .row-menu, .row-main.menu-open .row-menu { color: var(--fg); }
+  .pr-chip { display: flex; align-items: center; gap: 4px; flex: 0 0 auto; padding: 2px 0 2px 8px; font-size: 12px; line-height: 16px; }
+  .pr-chip .pr-check { display: inline-flex; align-items: center; flex: 0 0 auto; }
   .tone-success { color: var(--green); }
   .tone-pending { color: var(--amber); }
   .tone-failure { color: var(--red); }
@@ -665,7 +651,7 @@ const PANEL_CSS = `
 
 export function renderDemoPage(fx: Fixture = fixture, now = NOW) {
   const spec: PanelSpec = {
-    inbox: { flags: { "rate-limit": { hovered: true, active: true } } },
+    inbox: { flags: { "rate-limit": { active: true } } },
   };
   return `<!doctype html>
 <html lang="en">
@@ -717,7 +703,6 @@ export function renderCataloguePage(fx: Fixture = fixture, now = NOW) {
   const ordered = orderedSections(fx, now);
   const hidden: SectionSpec = { shown: [], total: 0 };
   const archived = ordered.settled.map((r) => r.ws.id);
-  const archivedFirst = archived[0];
 
   const frames: { id: string; headline: string; sub: string; scale: number; spec: PanelSpec }[] = [
     {
@@ -753,7 +738,7 @@ export function renderCataloguePage(fx: Fixture = fixture, now = NOW) {
         inbox: {
           flags: {
             "rate-limit": { dim: true },
-            "orders-migration": { hovered: true, snoozeOpen: true },
+            "orders-migration": { snoozeOpen: true },
             "login-test": { dim: true },
             "getting-started": { dim: true },
             "rate-limit-docs": { dim: true },
@@ -775,7 +760,6 @@ export function renderCataloguePage(fx: Fixture = fixture, now = NOW) {
           collapsed: false,
           shown: archived.slice(0, 6),
           total: archived.length,
-          flags: archivedFirst ? { [archivedFirst]: { hovered: true } } : {},
         },
       },
     },
