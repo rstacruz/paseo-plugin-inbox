@@ -2,7 +2,6 @@
   "id": "paseo-inbox-panel",
   "name": "Inbox Panel",
   "description": "Replaces the sidebar with an email-style inbox of agents: archive when done, snooze, pin",
-  "license": "MIT",
   "icon": "assets/icon.png",
   "media": [
     "assets/screenshot-overview.png",

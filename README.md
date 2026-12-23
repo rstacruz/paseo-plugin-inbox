@@ -29,7 +29,3 @@ Regenerate the demo pages with `npm run demo`. Install a local checkout with `pa
 ## Credits
 
 Forked from [githubbzxs/paseo-plugin-inbox](https://github.com/githubbzxs/paseo-plugin-inbox), originally by [0xbpsyche](https://github.com/0xbpsyche). The inbox mode is modeled on t3code's inbox.
-
-## License
-
-MIT. See [LICENSE](LICENSE).
