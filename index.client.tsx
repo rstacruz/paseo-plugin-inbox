@@ -21,13 +21,13 @@ export default function contribute(client: PluginClientContext) {
     client.addSidebarView({
       id: "inbox-panel",
       title: "Inbox Panel",
-      description: "Agents sorted like email: what needs you stays in the inbox; archive when done, snooze or pin",
+      description: "Agents sorted like email: what needs you stays in the inbox; settle when finished, snooze or pin",
       Component: InboxSidebar,
     }),
   );
 
   const commands: Array<{ id: string; title: string; icon: string; op: InboxOp; until?: (now: number) => number }> = [
-    { id: "settle", title: "Inbox Panel: Done (archive)", icon: "CircleCheck", op: "settle" },
+    { id: "settle", title: "Inbox Panel: Settle", icon: "Layers", op: "settle" },
     { id: "unread", title: "Inbox Panel: Mark unread", icon: "Mail", op: "unread" },
     { id: "unsettle", title: "Inbox Panel: Move to inbox", icon: "Undo2", op: "unsettle" },
     { id: "unsnooze", title: "Inbox Panel: Wake now", icon: "AlarmClockOff", op: "unsnooze" },
@@ -79,7 +79,7 @@ export default function contribute(client: PluginClientContext) {
   cleanups.push(
     client.addSlashCommand({
       name: "settle",
-      description: "Inbox Panel: archive the current agent",
+      description: "Inbox Panel: settle the current agent",
       argumentHint: "",
       context: "agent",
       onSubmit: (ctx) => run(ctx, "settle"),

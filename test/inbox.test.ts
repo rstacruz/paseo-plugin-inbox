@@ -53,7 +53,7 @@ function ws(over: Partial<PluginWorkspaceSnapshot> = {}): PluginWorkspaceSnapsho
   assert.ok(isUnread(woke) && woke.woke && woke.returnedAt === T0 + 3600_000);
 }
 
-// 5. Archive: running again unarchives; running agents sit in Working; new attention returns to the inbox
+// 5. Settled: running again returns it to the inbox; running agents sit in Working; new attention returns to the inbox
 {
   const s = applyOp({}, "settle", T0);
   assert.equal(sectionOf(ws(), s, undefined, T0), "settled");
@@ -62,7 +62,7 @@ function ws(over: Partial<PluginWorkspaceSnapshot> = {}): PluginWorkspaceSnapsho
   assert.equal(sectionOf(ws(), onAttention(s, "finished", T0 + 1), undefined, T0 + 1), "inbox");
 }
 
-// 6. Read and idle for 7 days → auto-archived; agents that need you are not; pinned wins
+// 6. Read and idle for 7 days → auto-settled; agents that need you are not; pinned wins
 {
   const old = ws({ lastPromptAt: iso(T0 - 8 * 86400_000), createdAt: iso(T0 - 9 * 86400_000) });
   assert.equal(sectionOf(old, undefined, undefined, T0), "settled");
@@ -91,12 +91,12 @@ function ws(over: Partial<PluginWorkspaceSnapshot> = {}): PluginWorkspaceSnapsho
   assert.ok(sortKey(ws(), sz, "snoozed") > sortKey(ws(), applyOp({}, "snooze", morning, morning + 7200_000), "snoozed"));
 }
 
-// 8. Status: needs you comes first; finished and unread shows Done; read shows none
+// 8. Status: needs you comes first; finished and unread shows Finished; read shows none
 {
   assert.equal(rowStatus(ws({ status: "needs_input" }), undefined, "inbox", T0)?.text, "Needs you");
   assert.equal(rowStatus(ws({ status: "running", statusEnteredAt: iso(T0 - 29_000) }), undefined, "working", T0)?.text, "29s");
   const e = onAttention({}, "finished", T0);
-  assert.equal(rowStatus(ws(), e, "inbox", T0)?.text, "Done");
+  assert.equal(rowStatus(ws(), e, "inbox", T0)?.text, "Finished");
   assert.equal(rowStatus(ws(), applyOp(e, "read", T0 + 1), "inbox", T0 + 1), null);
 }
 

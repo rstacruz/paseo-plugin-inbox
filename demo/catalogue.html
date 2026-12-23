@@ -99,7 +99,7 @@
   .tone-approval { color: var(--amber); }
   .tone-working { color: var(--blue); }
   .tone-failed { color: var(--red); }
-  .tone-done { color: var(--green); }
+  .tone-finished { color: var(--green); }
   .tone-woke { color: var(--accent); }
   .snooze-chips { display: flex; flex-wrap: wrap; gap: 6px; padding: 2px 8px 8px; }
   .chip {
@@ -146,10 +146,10 @@
     <div class="copy">
       <p class="eyebrow"><span class="tile-ic"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="22 12 16 12 14 15 10 15 8 12 2 12"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/></svg></span><strong>Inbox Panel</strong></p>
       <h2>Your agents, sorted like email</h2>
-      <p class="lede">What needs you stays in the inbox. Archive it when you're done, snooze or pin the rest.</p>
+      <p class="lede">What needs you stays in the inbox. Settle it when you're finished, snooze or pin the rest.</p>
     </div>
     <div class="shot" style="--shot-scale: 1.7">
-      <aside class="sidebar" role="img" aria-label="Inbox Panel sidebar with pinned, inbox, running, snoozed and archived agents">
+      <aside class="sidebar" role="img" aria-label="Inbox Panel sidebar with pinned, inbox, running, snoozed and settled agents">
     <div class="sidebar-scroll">
       <section class="section"><div class="section-head">
         <button class="section-toggle" type="button" aria-label="Collapse Pinned">
@@ -181,12 +181,12 @@
           <span class="section-title">Inbox</span>
           <span class="section-count">5</span>
         </button>
-        <button class="icon-btn" type="button" title="Mark all done (archive)" aria-label="Mark all done (archive)"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 7 17l-5-5"/><path d="m22 10-7.5 7.5L13 16"/></svg></button>
+        <button class="icon-btn" type="button" title="Settle all in inbox" aria-label="Settle all in inbox"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83z"/><path d="M2 12a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 12"/><path d="M2 17a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 17"/></svg></button>
       </div><div class="section-body"><div class="row">
       <div class="row-main">
         <div class="row-top">
           <span class="row-title">Add rate limiting to the upload endpoint</span>
-          <div class="row-top-meta"><div class="row-slot"><span class="status tone-done"><span class="status-ic"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></svg></span><span>Done</span></span></div></div>
+          <div class="row-top-meta"><div class="row-slot"><span class="status tone-finished"><span class="status-ic"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></svg></span><span>Finished</span></span></div></div>
         </div>
         <div class="row-bottom">
           <div class="row-meta">
@@ -317,9 +317,9 @@
         
       </div></section>
 <section class="section collapsed"><div class="section-head">
-        <button class="section-toggle" type="button" aria-label="Expand Archived">
+        <button class="section-toggle" type="button" aria-label="Expand Settled">
           <span class="chevron"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></span>
-          <span class="section-title">Archived</span>
+          <span class="section-title">Settled</span>
           <span class="section-count">12</span>
         </button>
         <button class="icon-btn" type="button" title="Archive all 12 in Paseo" aria-label="Archive all 12 in Paseo"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><line x1="10" y1="11" x2="10" y2="17"/><line x1="14" y1="11" x2="14" y2="17"/></svg></button>
@@ -337,7 +337,7 @@
       <p class="lede">Filter by host or show them all. Status stays in sync across every connected client.</p>
     </div>
     <div class="shot" style="--shot-scale: 1.7">
-      <aside class="sidebar" role="img" aria-label="Inbox Panel sidebar with pinned, inbox, running, snoozed and archived agents">
+      <aside class="sidebar" role="img" aria-label="Inbox Panel sidebar with pinned, inbox, running, snoozed and settled agents">
     <div class="sidebar-scroll">
       <div class="host-chips"><button class="host-chip selected" type="button" aria-pressed="true"><span>All hosts</span></button><button class="host-chip" type="button" aria-pressed="false"><span class="dot online" aria-hidden="true"></span><span>Laptop</span></button><button class="host-chip" type="button" aria-pressed="false"><span class="dot online" aria-hidden="true"></span><span>Studio</span></button></div>
 <section class="section"><div class="section-head">
@@ -346,12 +346,12 @@
           <span class="section-title">Inbox</span>
           <span class="section-count">4</span>
         </button>
-        <button class="icon-btn" type="button" title="Mark all done (archive)" aria-label="Mark all done (archive)"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 7 17l-5-5"/><path d="m22 10-7.5 7.5L13 16"/></svg></button>
+        <button class="icon-btn" type="button" title="Settle all in inbox" aria-label="Settle all in inbox"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83z"/><path d="M2 12a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 12"/><path d="M2 17a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 17"/></svg></button>
       </div><div class="section-body"><div class="row">
       <div class="row-main">
         <div class="row-top">
           <span class="row-title">Add rate limiting to the upload endpoint</span>
-          <div class="row-top-meta"><div class="row-slot"><span class="status tone-done"><span class="status-ic"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></svg></span><span>Done</span></span></div></div>
+          <div class="row-top-meta"><div class="row-slot"><span class="status tone-finished"><span class="status-ic"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></svg></span><span>Finished</span></span></div></div>
         </div>
         <div class="row-bottom has-host">
           <div class="row-meta">
@@ -465,9 +465,9 @@
         
       </div></section>
 <section class="section collapsed"><div class="section-head">
-        <button class="section-toggle" type="button" aria-label="Expand Archived">
+        <button class="section-toggle" type="button" aria-label="Expand Settled">
           <span class="chevron"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></span>
-          <span class="section-title">Archived</span>
+          <span class="section-title">Settled</span>
           <span class="section-count">12</span>
         </button>
         <button class="icon-btn" type="button" title="Archive all 12 in Paseo" aria-label="Archive all 12 in Paseo"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><line x1="10" y1="11" x2="10" y2="17"/><line x1="14" y1="11" x2="14" y2="17"/></svg></button>
@@ -485,7 +485,7 @@
       <p class="lede">One hour, three hours, tomorrow morning, next Monday, or any custom number of hours or days.</p>
     </div>
     <div class="shot" style="--shot-scale: 1.7">
-      <aside class="sidebar" role="img" aria-label="Inbox Panel sidebar with pinned, inbox, running, snoozed and archived agents">
+      <aside class="sidebar" role="img" aria-label="Inbox Panel sidebar with pinned, inbox, running, snoozed and settled agents">
     <div class="sidebar-scroll">
       <section class="section"><div class="section-head">
         <button class="section-toggle" type="button" aria-label="Collapse Inbox">
@@ -493,12 +493,12 @@
           <span class="section-title">Inbox</span>
           <span class="section-count">5</span>
         </button>
-        <button class="icon-btn" type="button" title="Mark all done (archive)" aria-label="Mark all done (archive)"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 7 17l-5-5"/><path d="m22 10-7.5 7.5L13 16"/></svg></button>
+        <button class="icon-btn" type="button" title="Settle all in inbox" aria-label="Settle all in inbox"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83z"/><path d="M2 12a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 12"/><path d="M2 17a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 17"/></svg></button>
       </div><div class="section-body"><div class="row dim">
       <div class="row-main">
         <div class="row-top">
           <span class="row-title">Add rate limiting to the upload endpoint</span>
-          <div class="row-top-meta"><div class="row-slot"><span class="status tone-done"><span class="status-ic"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></svg></span><span>Done</span></span></div></div>
+          <div class="row-top-meta"><div class="row-slot"><span class="status tone-finished"><span class="status-ic"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></svg></span><span>Finished</span></span></div></div>
         </div>
         <div class="row-bottom">
           <div class="row-meta">
@@ -621,9 +621,9 @@
       
     </div></div></section>
 <section class="section collapsed"><div class="section-head">
-        <button class="section-toggle" type="button" aria-label="Expand Archived">
+        <button class="section-toggle" type="button" aria-label="Expand Settled">
           <span class="chevron"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></span>
-          <span class="section-title">Archived</span>
+          <span class="section-title">Settled</span>
           <span class="section-count">12</span>
         </button>
         <button class="icon-btn" type="button" title="Archive all 12 in Paseo" aria-label="Archive all 12 in Paseo"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><line x1="10" y1="11" x2="10" y2="17"/><line x1="14" y1="11" x2="14" y2="17"/></svg></button>
@@ -633,15 +633,15 @@
     </div>
   </section>
 
-  <!-- Frame: archive -->
-  <section class="frame" id="archive">
+  <!-- Frame: settled -->
+  <section class="frame" id="settled">
     <div class="copy">
       <p class="eyebrow"><span class="tile-ic"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="22 12 16 12 14 15 10 15 8 12 2 12"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/></svg></span><strong>Inbox Panel</strong></p>
-      <h2>Done? Archive it. Pin the rest</h2>
-      <p class="lede">Archived agents return when they start running again or need you. Undo any row back to the inbox.</p>
+      <h2>Finished? Settle it. Pin the rest</h2>
+      <p class="lede">Settled agents return when they start running again or need you. Undo any row back to the inbox.</p>
     </div>
     <div class="shot" style="--shot-scale: 1.7">
-      <aside class="sidebar" role="img" aria-label="Inbox Panel sidebar with pinned, inbox, running, snoozed and archived agents">
+      <aside class="sidebar" role="img" aria-label="Inbox Panel sidebar with pinned, inbox, running, snoozed and settled agents">
     <div class="sidebar-scroll">
       <section class="section"><div class="section-head">
         <button class="section-toggle" type="button" aria-label="Collapse Pinned">
@@ -676,9 +676,9 @@
         
       </div><div class="section-body"><div class="empty-inbox"><span class="empty-ic"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></svg></span><span>Inbox zero</span></div></div></section>
 <section class="section shelf-start"><div class="section-head">
-        <button class="section-toggle" type="button" aria-label="Collapse Archived">
+        <button class="section-toggle" type="button" aria-label="Collapse Settled">
           <span class="chevron"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></span>
-          <span class="section-title">Archived</span>
+          <span class="section-title">Settled</span>
           <span class="section-count">12</span>
         </button>
         <button class="icon-btn" type="button" title="Archive all 12 in Paseo" aria-label="Archive all 12 in Paseo"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><line x1="10" y1="11" x2="10" y2="17"/><line x1="14" y1="11" x2="14" y2="17"/></svg></button>

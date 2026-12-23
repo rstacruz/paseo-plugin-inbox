@@ -31,7 +31,7 @@
     "typescript": "^5.9.3",
     "zod": "^4.4.3"
   },
-  "description": "Replaces the Paseo sidebar with an email-style inbox of agents: archive when done, snooze, pin",
+  "description": "Replaces the Paseo sidebar with an email-style inbox of agents: settle when finished, snooze, pin",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/rstacruz/paseo-plugin-inbox-panel.git"
