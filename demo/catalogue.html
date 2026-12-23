@@ -117,22 +117,24 @@
 
   body { margin: 0; width: 1600px; font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; -webkit-font-smoothing: antialiased; }
   .frame {
-    width: 1600px; height: 1600px; position: relative; overflow: hidden;
+    width: 1600px; height: 1200px; position: relative; overflow: hidden;
     background-color: #0a0b0d;
     background-image:
       radial-gradient(circle, rgba(255, 255, 255, .05) 1px, transparent 1.4px),
-      radial-gradient(1050px 760px at 76% 44%, #22262f 0%, #14161a 52%, #0a0b0d 100%);
+      radial-gradient(1050px 820px at 76% 50%, #22262f 0%, #14161a 52%, #0a0b0d 100%);
     background-size: 26px 26px, auto;
     color: #f5f6f8;
   }
-  .frame .copy { position: absolute; left: 140px; top: 50%; transform: translateY(-50%); width: 620px; }
-  .eyebrow { display: flex; align-items: center; gap: 14px; font-size: 21px; }
-  .eyebrow .tile-ic { width: 44px; height: 44px; border-radius: 12px; background: #22262f; border: 1px solid #333845; display: grid; place-items: center; color: #fff; flex: 0 0 auto; }
+  .frame .copy { position: absolute; left: 96px; top: 50%; transform: translateY(-50%); width: 620px; }
+  .eyebrow { display: flex; align-items: center; gap: 12px; font-size: 20px; }
+  .eyebrow .tile-ic { width: 42px; height: 42px; border-radius: 12px; background: #22262f; border: 1px solid #333845; display: grid; place-items: center; color: #fff; flex: 0 0 auto; }
   .eyebrow strong { font-weight: 700; color: #ffffff; }
   .eyebrow span { color: #8b93a1; font-weight: 400; }
-  .frame h2 { font-size: 66px; font-weight: 700; letter-spacing: -.025em; line-height: 1.04; margin: 28px 0 0; text-wrap: pretty; color: #f7f8fa; }
-  .frame .lede { margin: 24px 0 0; font-size: 24px; line-height: 1.45; color: #9aa1ad; max-width: 560px; text-wrap: pretty; }
-  .frame .shot { position: absolute; right: 110px; top: 50%; transform: translateY(-50%) scale(var(--shot-scale, 1.02)); transform-origin: center right; }
+  .frame h2 { font-size: 60px; font-weight: 700; letter-spacing: -.025em; line-height: 1.04; margin: 24px 0 0; text-wrap: balance; color: #f7f8fa; }
+  .frame .lede { margin: 20px 0 0; font-size: 22px; line-height: 1.45; color: #9aa1ad; max-width: 560px; text-wrap: pretty; }
+  .frame .shot { position: absolute; right: 72px; top: 50%; transform: translateY(-50%) scale(var(--shot-scale, 1.02)); transform-origin: center right; }
+  .frame .sidebar { min-height: 0; }
+  .frame .row.dim { opacity: .35; }
   .frame .sidebar { border-radius: 18px; box-shadow: 0 40px 90px rgba(0, 0, 0, .55), 0 8px 24px rgba(0, 0, 0, .45); }
 
 </style>
@@ -145,7 +147,7 @@
       <h2>Your agents, sorted like email</h2>
       <p class="lede">What needs you stays in the inbox. Archive it when you're done, snooze or pin the rest.</p>
     </div>
-    <div class="shot" style="--shot-scale: 1.14">
+    <div class="shot" style="--shot-scale: 1.7">
       <aside class="sidebar" role="img" aria-label="Inbox Panel sidebar with pinned, inbox, running, snoozed and archived agents">
     <div class="sidebar-scroll">
       <section class="section"><div class="section-head">
@@ -333,7 +335,7 @@
       <h2>Every host, one inbox</h2>
       <p class="lede">Filter by host or show them all. Status stays in sync across every connected client.</p>
     </div>
-    <div class="shot" style="--shot-scale: 1.14">
+    <div class="shot" style="--shot-scale: 1.7">
       <aside class="sidebar" role="img" aria-label="Inbox Panel sidebar with pinned, inbox, running, snoozed and archived agents">
     <div class="sidebar-scroll">
       <div class="host-chips"><button class="host-chip selected" type="button" aria-pressed="true"><span>All hosts</span></button><button class="host-chip" type="button" aria-pressed="false"><span class="dot online" aria-hidden="true"></span><span>Laptop</span></button><button class="host-chip" type="button" aria-pressed="false"><span class="dot online" aria-hidden="true"></span><span>Studio</span></button></div>
@@ -341,7 +343,7 @@
         <button class="section-toggle" type="button" aria-label="Collapse Inbox">
           <span class="chevron"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></span>
           <span class="section-title">Inbox</span>
-          <span class="section-count">5</span>
+          <span class="section-count">4</span>
         </button>
         <button class="icon-btn" type="button" title="Mark all done (archive)" aria-label="Mark all done (archive)"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 7 17l-5-5"/><path d="m22 10-7.5 7.5L13 16"/></svg></button>
       </div><div class="section-body"><div class="row">
@@ -408,23 +410,6 @@
             <div class="meta-line host"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="20" height="8" x="2" y="2" rx="2" ry="2"/><rect width="20" height="8" x="2" y="14" rx="2" ry="2"/><line x1="6" x2="6.01" y1="6" y2="6"/><line x1="6" x2="6.01" y1="18" y2="18"/></svg><span class="name">Studio</span></div>
           </div>
           
-        </div>
-      </div>
-      
-    </div>
-<div class="row recede">
-      <div class="row-main">
-        <div class="row-top">
-          
-          <span class="row-title">Document rate-limit behavior in the API guide</span>
-          <div class="row-slot"><span class="time">6h</span></div>
-        </div>
-        <div class="row-bottom has-host">
-          <div class="row-meta">
-            <div class="meta-line project"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/></svg><span class="name">api-server</span></div>
-            <div class="meta-line host"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="20" height="8" x="2" y="2" rx="2" ry="2"/><rect width="20" height="8" x="2" y="14" rx="2" ry="2"/><line x1="6" x2="6.01" y1="6" y2="6"/><line x1="6" x2="6.01" y1="18" y2="18"/></svg><span class="name">Laptop</span></div>
-          </div>
-          <span class="pr-chip tone-merged" role="link" title="Pull request 119" aria-label="Pull request 119"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="18" r="3"/><circle cx="6" cy="6" r="3"/><path d="M6 21V9a9 9 0 0 0 9 9"/></svg><span>119</span></span>
         </div>
       </div>
       
@@ -495,10 +480,10 @@
   <section class="frame" id="snooze">
     <div class="copy">
       <p class="eyebrow"><span class="tile-ic"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="22 12 16 12 14 15 10 15 8 12 2 12"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/></svg></span><strong>Inbox Panel</strong><span>sidebar view for Paseo</span></p>
-      <h2>Snooze it. Wake to it later.</h2>
+      <h2>Snooze it. Wake to it later</h2>
       <p class="lede">One hour, three hours, tomorrow morning, next Monday, or any custom number of hours or days.</p>
     </div>
-    <div class="shot" style="--shot-scale: 1.14">
+    <div class="shot" style="--shot-scale: 1.7">
       <aside class="sidebar" role="img" aria-label="Inbox Panel sidebar with pinned, inbox, running, snoozed and archived agents">
     <div class="sidebar-scroll">
       <section class="section"><div class="section-head">
@@ -508,7 +493,7 @@
           <span class="section-count">5</span>
         </button>
         <button class="icon-btn" type="button" title="Mark all done (archive)" aria-label="Mark all done (archive)"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 7 17l-5-5"/><path d="m22 10-7.5 7.5L13 16"/></svg></button>
-      </div><div class="section-body"><div class="row">
+      </div><div class="section-body"><div class="row dim">
       <div class="row-main">
         <div class="row-top">
           
@@ -542,7 +527,7 @@
       </div>
       <div class="snooze-chips"><button class="chip" type="button" aria-label="Snooze: In 1 hour"><span>In 1 hour</span><span class="when">Thu 00:00</span></button><button class="chip" type="button" aria-label="Snooze: In 3 hours"><span>In 3 hours</span><span class="when">Thu 02:00</span></button><button class="chip" type="button" aria-label="Snooze: Tomorrow"><span>Tomorrow</span><span class="when">09:00</span></button><button class="chip" type="button" aria-label="Snooze: Next week"><span>Next week</span><span class="when">Mon 09:00</span></button><button class="chip wide" type="button" aria-label="Snooze: Custom"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="21" x2="14" y1="4" y2="4"/><line x1="10" x2="3" y1="4" y2="4"/><line x1="21" x2="12" y1="12" y2="12"/><line x1="8" x2="3" y1="12" y2="12"/><line x1="21" x2="16" y1="20" y2="20"/><line x1="12" x2="3" y1="20" y2="20"/><line x1="14" x2="14" y1="2" y2="6"/><line x1="8" x2="8" y1="10" y2="14"/><line x1="16" x2="16" y1="18" y2="22"/></svg><span>Custom</span></button></div>
     </div>
-<div class="row">
+<div class="row dim">
       <div class="row-main">
         <div class="row-top">
           
@@ -559,7 +544,7 @@
       </div>
       
     </div>
-<div class="row">
+<div class="row dim">
       <div class="row-main">
         <div class="row-top">
           
@@ -576,7 +561,7 @@
       </div>
       
     </div>
-<div class="row recede">
+<div class="row recede dim">
       <div class="row-main">
         <div class="row-top">
           
@@ -651,10 +636,10 @@
   <section class="frame" id="archive">
     <div class="copy">
       <p class="eyebrow"><span class="tile-ic"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="22 12 16 12 14 15 10 15 8 12 2 12"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/></svg></span><strong>Inbox Panel</strong><span>sidebar view for Paseo</span></p>
-      <h2>Done means archived. Pin what matters.</h2>
+      <h2>Done? Archive it. Pin the rest</h2>
       <p class="lede">Archived agents return when they start running again or need you. Undo any row back to the inbox.</p>
     </div>
-    <div class="shot" style="--shot-scale: 1.14">
+    <div class="shot" style="--shot-scale: 1.7">
       <aside class="sidebar" role="img" aria-label="Inbox Panel sidebar with pinned, inbox, running, snoozed and archived agents">
     <div class="sidebar-scroll">
       <section class="section"><div class="section-head">
@@ -798,75 +783,7 @@
       </div>
       
     </div>
-<div class="row recede">
-      <div class="row-main">
-        <div class="row-top">
-          
-          <span class="row-title">Bump Node to 24 in tooling</span>
-          <div class="row-slot"><span class="time">1d</span></div>
-        </div>
-        <div class="row-bottom">
-          <div class="row-meta">
-            <div class="meta-line project"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/></svg><span class="name">web-app</span></div>
-            
-          </div>
-          
-        </div>
-      </div>
-      
-    </div>
-<div class="row recede">
-      <div class="row-main">
-        <div class="row-top">
-          
-          <span class="row-title">Document deploy rollback steps</span>
-          <div class="row-slot"><span class="time">1d</span></div>
-        </div>
-        <div class="row-bottom">
-          <div class="row-meta">
-            <div class="meta-line project"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/></svg><span class="name">docs</span></div>
-            
-          </div>
-          
-        </div>
-      </div>
-      
-    </div>
-<div class="row recede">
-      <div class="row-main">
-        <div class="row-top">
-          
-          <span class="row-title">Remove legacy auth adapter</span>
-          <div class="row-slot"><span class="time">1d</span></div>
-        </div>
-        <div class="row-bottom">
-          <div class="row-meta">
-            <div class="meta-line project"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/></svg><span class="name">api-server</span></div>
-            
-          </div>
-          
-        </div>
-      </div>
-      
-    </div>
-<div class="row recede">
-      <div class="row-main">
-        <div class="row-top">
-          
-          <span class="row-title">Refresh dependency lockfile</span>
-          <div class="row-slot"><span class="time">2d</span></div>
-        </div>
-        <div class="row-bottom">
-          <div class="row-meta">
-            <div class="meta-line project"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/></svg><span class="name">web-app</span></div>
-            
-          </div>
-          
-        </div>
-      </div>
-      
-    </div>
-<div class="show-more"><button class="icon-btn" type="button" title="Show more (2 left)" aria-label="Show more (2 left)"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m7 6 5 5 5-5"/><path d="m7 13 5 5 5-5"/></svg></button></div></div></section>
+<div class="show-more"><button class="icon-btn" type="button" title="Show more (6 left)" aria-label="Show more (6 left)"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m7 6 5 5 5-5"/><path d="m7 13 5 5 5-5"/></svg></button></div></div></section>
     </div>
   </aside>
     </div>
