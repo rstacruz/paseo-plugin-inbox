@@ -27,7 +27,7 @@ export default function contribute(client: PluginClientContext) {
   );
 
   const commands: Array<{ id: string; title: string; icon: string; op: InboxOp; until?: (now: number) => number }> = [
-    { id: "settle", title: "Inbox Panel: Settle", icon: "Layers", op: "settle" },
+    { id: "settle", title: "Inbox Panel: Settle", icon: "Check", op: "settle" },
     { id: "unread", title: "Inbox Panel: Mark unread", icon: "Mail", op: "unread" },
     { id: "unsettle", title: "Inbox Panel: Move to inbox", icon: "Undo2", op: "unsettle" },
     { id: "unsnooze", title: "Inbox Panel: Wake now", icon: "AlarmClockOff", op: "unsnooze" },

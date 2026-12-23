@@ -114,7 +114,7 @@ function ws(over: Partial<PluginWorkspaceSnapshot> = {}): PluginWorkspaceSnapsho
   assert.ok(sortKey(ws(), sz, "snoozed") > sortKey(ws(), applyOp({}, "snooze", morning, morning + 7200_000), "snoozed"));
 }
 
-// 8. Status: needs you comes first; finished and unread shows Finished; read shows none; a queued settle keeps the running timer and adds a settle mark
+// 8. Status: needs you comes first; finished and unread shows a filled dot with the time; read shows none; a queued settle keeps the running timer and adds a settle mark
 {
   assert.equal(rowStatus(ws({ status: "needs_input" }), undefined, "inbox", T0)?.text, "Needs you");
   assert.equal(rowStatus(ws({ status: "running", statusEnteredAt: iso(T0 - 29_000) }), undefined, "working", T0)?.text, "29s");
@@ -122,10 +122,15 @@ function ws(over: Partial<PluginWorkspaceSnapshot> = {}): PluginWorkspaceSnapsho
   assert.equal(settling?.text, "29s");
   assert.equal(settling?.icon, "LoaderCircle");
   assert.ok(settling?.spin);
-  assert.equal(settling?.extraIcon, "Layers");
+  assert.equal(settling?.extraIcon, "Check");
   assert.equal(settling?.extraTone, "finished");
   const e = onAttention({}, "finished", T0);
-  assert.equal(rowStatus(ws(), e, "inbox", T0)?.text, "Finished");
+  const finished = rowStatus(ws(), e, "inbox", T0);
+  assert.equal(finished?.text, "now");
+  assert.equal(finished?.tone, "finished");
+  assert.ok(finished?.dot);
+  assert.equal(finished?.icon, undefined);
+  assert.equal(rowStatus(ws(), e, "inbox", T0 + 5 * 60_000)?.text, "5m");
   assert.equal(rowStatus(ws(), applyOp(e, "read", T0 + 1), "inbox", T0 + 1), null);
 }
 

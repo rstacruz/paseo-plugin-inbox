@@ -264,10 +264,13 @@ export type StatusTone = "approval" | "working" | "failed" | "finished" | "woke"
 export interface RowStatus {
   text: string;
   tone: StatusTone;
-  icon: string;
+  /** Lucide icon; omitted when a filled dot is used. */
+  icon?: string;
+  /** Draw a filled dot instead of an icon (finished, unread). */
+  dot?: boolean;
   /** The running status icon spins. */
   spin?: boolean;
-  /** Optional icon next to the main one, such as Layers while a running agent is queued to settle. */
+  /** Optional icon next to the main one, such as Check while a running agent is queued to settle. */
   extraIcon?: string;
   extraTone?: StatusTone;
 }
@@ -286,11 +289,11 @@ export function rowStatus(
     const since = ms(ws.statusEnteredAt);
     const running: RowStatus = { text: elapsedLabel(since, now), tone: "working", icon: "LoaderCircle", spin: true };
     // Queued to settle: keep the spinner and elapsed time, with a settle icon next to the spinner.
-    return isSettling(ws, e) ? { ...running, extraIcon: "Layers", extraTone: "finished" } : running;
+    return isSettling(ws, e) ? { ...running, extraIcon: "Check", extraTone: "finished" } : running;
   }
   if (ws.status === "failed") return { text: "Failed", tone: "failed", icon: "CircleAlert" };
   if (e?.woke && isUnread(e)) return { text: "Woke", tone: "woke", icon: "AlarmClock" };
-  if (isUnread(e)) return { text: "Finished", tone: "finished", icon: "CircleCheck" };
+  if (isUnread(e)) return { text: relativeTime(activityTime(ws, e), now), tone: "finished", dot: true };
   return null;
 }
 

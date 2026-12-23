@@ -315,8 +315,7 @@ const PATHS: Record<string, string> = {
     '<polyline points="22 12 16 12 14 15 10 15 8 12 2 12"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/>',
   ChevronDown: '<path d="m6 9 6 6 6-6"/>',
   ChevronsDown: '<path d="m7 6 5 5 5-5"/><path d="m7 13 5 5 5-5"/>',
-  Layers:
-    '<path d="M12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83z"/><path d="M2 12a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 12"/><path d="M2 17a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 17"/>',
+  Check: '<path d="M20 6 9 17l-5-5"/>',
   Trash2:
     '<path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><line x1="10" y1="11" x2="10" y2="17"/><line x1="14" y1="11" x2="14" y2="17"/>',
   MoreHorizontal:
@@ -404,10 +403,13 @@ function renderRow(
   let slot = "";
   if (status) {
     const spin = status.spin ? " spin" : "";
+    const main = status.dot
+      ? `<span class="status-dot" aria-hidden="true"></span>`
+      : `<span class="status-ic${spin}">${status.icon ? icon(status.icon, 13) : ""}</span>`;
     const extra = status.extraIcon
       ? `<span class="status-ic tone-${status.extraTone ?? status.tone}">${icon(status.extraIcon, 13)}</span>`
       : "";
-    slot = `<span class="status tone-${status.tone}"><span class="status-ic${spin}">${icon(status.icon, 13)}</span>${extra}<span>${esc(status.text)}</span></span>`;
+    slot = `<span class="status tone-${status.tone}">${main}${extra}<span>${esc(status.text)}</span></span>`;
   } else if (section === "snoozed" && entry?.snoozedUntil != null) {
     slot = `<span class="status tone-muted"><span class="status-ic">${icon("AlarmClock", 13)}</span><span>${esc(snoozeWakeLabel(entry.snoozedUntil, now))}</span></span>`;
   } else {
@@ -486,9 +488,7 @@ export function renderPanel(fx: Fixture, spec: PanelSpec, now = NOW) {
     }
 
     let trailing = "";
-    if (section === "inbox" && total > 0) {
-      trailing = `<button class="icon-btn" type="button" title="Settle all in inbox" aria-label="Settle all in inbox">${icon("Layers", 16)}</button>`;
-    } else if (section === "settled" && total > 0) {
+    if (section === "settled" && total > 0) {
       const label = `Archive all ${total} in Paseo`;
       trailing = `<button class="icon-btn" type="button" title="${esc(label)}" aria-label="${esc(label)}">${icon("Trash2", 16)}</button>`;
     }
@@ -609,6 +609,8 @@ const PANEL_CSS = `
   .status { display: flex; align-items: center; gap: 4px; padding: 0 4px; font-size: 12px; font-weight: 500; line-height: 18px; }
   .status-ic { display: grid; place-items: center; flex: 0 0 auto; }
   .status-ic.spin { animation: spin 1.1s linear infinite; }
+  .status-dot { width: 13px; height: 13px; display: grid; place-items: center; flex: 0 0 auto; }
+  .status-dot::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
   .status.tone-muted { color: var(--muted); }
   .time { padding: 0 4px; font-size: 12px; line-height: 18px; color: var(--muted); }
   .row-bottom { display: flex; align-items: center; padding-left: 10px; padding-right: 31px; padding-top: 2px; }
