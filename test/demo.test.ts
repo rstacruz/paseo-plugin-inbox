@@ -3,7 +3,8 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { fixture, orderedSections, renderCataloguePage, renderDemoPage } from "../demo/render";
+import { fixture, NOW, orderedSections, renderCataloguePage, renderDemoPage } from "../demo/render";
+import { applyOp } from "../shared/inbox";
 
 async function main() {
   const root = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -22,6 +23,13 @@ async function main() {
     assert.ok(shared.includes(label), `shared inbox logic is missing status label: ${label}`);
     assert.ok(demo.includes(label), `demo page is missing status label: ${label}`);
   }
+  // A running agent settled during its turn keeps its timer and shows a settle mark next to the spinner.
+  const settlingDemo = renderDemoPage(
+    { ...fixture, state: { ...fixture.state, "postgres-17": applyOp({}, "settle", NOW) } },
+    NOW,
+  );
+  assert.ok(settlingDemo.includes("status-ic tone-finished"), "queued settle shows the settle mark next to the running spinner");
+  assert.ok(settlingDemo.includes("M12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08"), "demo renderer is missing the settle icon");
   // State-dependent labels live in the renderer even when the default demo page doesn't show them.
   for (const label of ["Show more (", "Inbox zero", "Settle all in inbox", "Archive all "]) {
     assert.ok(renderer.includes(label), `renderer is missing label: ${label}`);

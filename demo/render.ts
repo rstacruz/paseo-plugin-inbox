@@ -404,14 +404,18 @@ function renderRow(
   let slot = "";
   if (status) {
     const spin = status.spin ? " spin" : "";
-    slot = `<span class="status tone-${status.tone}"><span class="status-ic${spin}">${icon(status.icon, 13)}</span><span>${esc(status.text)}</span></span>`;
+    const extra = status.extraIcon
+      ? `<span class="status-ic tone-${status.extraTone ?? status.tone}">${icon(status.extraIcon, 13)}</span>`
+      : "";
+    slot = `<span class="status tone-${status.tone}"><span class="status-ic${spin}">${icon(status.icon, 13)}</span>${extra}<span>${esc(status.text)}</span></span>`;
   } else if (section === "snoozed" && entry?.snoozedUntil != null) {
     slot = `<span class="status tone-muted"><span class="status-ic">${icon("AlarmClock", 13)}</span><span>${esc(snoozeWakeLabel(entry.snoozedUntil, now))}</span></span>`;
   } else {
     slot = `<span class="time">${esc(relativeTime(activityTime(ws, entry), now))}</span>`;
   }
 
-  const pin = section === "pinned" ? `<span class="row-pin" title="Unpin" aria-label="Unpin">${icon("Pin", 12)}</span>` : "";
+  const pinned = section === "pinned" || entry?.pinned === true || ws.pinnedAt != null;
+  const pin = pinned ? `<span class="row-pin" title="Unpin" aria-label="Unpin">${icon("Pin", 12)}</span>` : "";
   const project = ws.projectDisplayName || ws.name;
   const hasHost = hostLabel != null;
   const hostHtml = hasHost

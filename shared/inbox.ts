@@ -43,16 +43,22 @@ export function isWorking(ws: PluginWorkspaceSnapshot, leftRunningAt: number | u
   return leftRunningAt != null && now - leftRunningAt < GRACE_MS;
 }
 
+/** Settling while a turn is still running: the settle lands when the turn ends. */
+export function isSettling(ws: PluginWorkspaceSnapshot, e: InboxEntry | undefined): boolean {
+  return ws.status === "running" && e?.settledAt != null;
+}
+
 export function sectionOf(
   ws: PluginWorkspaceSnapshot,
   e: InboxEntry | undefined,
   leftRunningAt: number | undefined,
   now: number,
 ): Section {
+  // An explicit settle wins over pin; while the agent is running it stays in Running (or Pinned) until the turn ends.
+  if (e?.settledAt != null && ws.status !== "running") return "settled";
   if (e?.pinned || ws.pinnedAt) return "pinned";
   if (isSnoozed(e, now)) return "snoozed";
   if (isWorking(ws, leftRunningAt, now)) return "working";
-  if (e?.settledAt != null) return "settled";
   const needsYou = ws.status === "needs_input" || ws.status === "failed";
   if (!needsYou && !isUnread(e) && now - activityTime(ws, e) > AUTO_SETTLE_MS) return "settled";
   return "inbox";
@@ -74,6 +80,8 @@ export type AttentionKind = "finished" | "failed" | "permission";
 
 /** Turn finished / failed / waiting for approval: mark unread and move to the top of the inbox. Failures and approvals wake a snooze early. */
 export function onAttention(e: InboxEntry, kind: AttentionKind, now: number): InboxEntry {
+  // Settled while running: a completed turn keeps the settle; failures and approvals pull it back to the inbox.
+  if (kind === "finished" && e.settledAt != null) return e;
   const next: InboxEntry = { ...e, unreadAt: now, returnedAt: now, settledAt: undefined };
   if (isSnoozed(e, now) && kind !== "finished") {
     next.snoozedUntil = undefined;
@@ -112,7 +120,8 @@ export function applyOp(e: InboxEntry, op: InboxOp, now: number, until?: number)
     case "ack":
       return { ...e, woke: false };
     case "pin":
-      return { ...e, pinned: true };
+      // Pinning a settled agent brings it back to Pinned.
+      return { ...e, pinned: true, settledAt: undefined };
     case "unpin":
       return { ...e, pinned: false };
     case "purge":
@@ -258,6 +267,9 @@ export interface RowStatus {
   icon: string;
   /** The running status icon spins. */
   spin?: boolean;
+  /** Optional icon next to the main one, such as Layers while a running agent is queued to settle. */
+  extraIcon?: string;
+  extraTone?: StatusTone;
 }
 
 /** One status per row (snoozed rows show only their wake time), in t3code's priority: needs you → running → failed → woke → finished; otherwise the time. */
@@ -272,7 +284,9 @@ export function rowStatus(
   if (ws.status === "needs_input") return { text: "Needs you", tone: "approval", icon: "MessageCircleQuestion" };
   if (section === "working" || ws.status === "running") {
     const since = ms(ws.statusEnteredAt);
-    return { text: elapsedLabel(since, now), tone: "working", icon: "LoaderCircle", spin: true };
+    const running: RowStatus = { text: elapsedLabel(since, now), tone: "working", icon: "LoaderCircle", spin: true };
+    // Queued to settle: keep the spinner and elapsed time, with a settle icon next to the spinner.
+    return isSettling(ws, e) ? { ...running, extraIcon: "Layers", extraTone: "finished" } : running;
   }
   if (ws.status === "failed") return { text: "Failed", tone: "failed", icon: "CircleAlert" };
   if (e?.woke && isUnread(e)) return { text: "Woke", tone: "woke", icon: "AlarmClock" };
