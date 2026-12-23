@@ -4,8 +4,6 @@ A [Paseo](https://paseo.sh) plugin that replaces the sidebar with an email-style
 
 ![Inbox Panel sidebar demo](demo/inbox-panel-demo.png)
 
-*Demo UI ([`demo/inbox-panel-demo.html`](demo/inbox-panel-demo.html)) with illustrative contents.*
-
 ## Install
 
 ```bash
