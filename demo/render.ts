@@ -486,9 +486,7 @@ export function renderPanel(fx: Fixture, spec: PanelSpec, now = NOW) {
     }
 
     let trailing = "";
-    if (section === "inbox" && total > 0) {
-      trailing = `<button class="icon-btn" type="button" title="Settle all in inbox" aria-label="Settle all in inbox">${icon("Layers", 16)}</button>`;
-    } else if (section === "settled" && total > 0) {
+    if (section === "settled" && total > 0) {
       const label = `Archive all ${total} in Paseo`;
       trailing = `<button class="icon-btn" type="button" title="${esc(label)}" aria-label="${esc(label)}">${icon("Trash2", 16)}</button>`;
     }

@@ -289,44 +289,23 @@ export function InboxSidebar(props: PluginSidebarViewProps) {
   const rootRef = useRef<View | null>(null);
   const [size, setSize] = useState({ width: 0, height: 0 });
   const [menu, setMenu] = useState<MenuState | null>(null);
-  const openMenu = useCallback((clientX: number, clientY: number, items: MenuEntry[], rowId?: string) => {
+  const openMenu = useCallback((clientX: number, clientY: number, content: MenuContent, rowId?: string) => {
     if (Platform.OS === "web") {
       const rect = asDom(rootRef.current)?.getBoundingClientRect();
-      setMenu({ x: clientX - (rect?.left ?? 0), y: clientY - (rect?.top ?? 0), items, rowId });
+      setMenu({ x: clientX - (rect?.left ?? 0), y: clientY - (rect?.top ?? 0), ...content, rowId });
       return;
     }
     rootRef.current?.measure?.((_x, _y, _width, _height, pageX, pageY) => {
-      setMenu({ x: clientX - pageX, y: clientY - pageY, items, rowId });
+      setMenu({ x: clientX - pageX, y: clientY - pageY, ...content, rowId });
     });
   }, []);
   // Running, Snoozed and Settled are drawers pinned to the bottom of the sidebar; Running starts expanded, the other two collapsed.
   const [collapsed, setCollapsed] = useState<Record<string, boolean>>({ working: false, snoozed: true, settled: true });
   const firstShelf = SHELVES.find((sec) => (bySection.get(sec)?.length ?? 0) > 0);
-  // For "Settle all", rows slide out one after another, then everything is committed at once.
-  const [sweeping, setSweeping] = useState<ReadonlySet<string>>(new Set());
   const [settledShown, setSettledShown] = useState(SETTLED_INITIAL);
   const sectionTrailing = (section: Section, refs: readonly WorkspaceRef[]): React.ReactNode => {
-    if (section !== "inbox" && section !== "settled") return null;
-    const ids = refs.map((r) => r.id);
-    if (ids.length === 0) return null;
-    if (section === "inbox") {
-      return (
-        <IconButton
-          theme={theme}
-          hoverBg={colors.hover}
-          icon="Layers"
-          label="Settle all in inbox"
-          onPress={() => {
-            setSweeping(new Set(ids));
-            setTimeout(() => {
-              act(ids, "settle");
-              setSweeping(new Set());
-            }, Math.min(ids.length, 8) * 35 + 220);
-          }}
-        />
-      );
-    }
-    return <PurgeButton theme={theme} colors={colors} count={ids.length} onPurge={() => act(ids, "purge")} />;
+    if (section !== "settled" || refs.length === 0) return null;
+    return <PurgeButton theme={theme} colors={colors} count={refs.length} onPurge={() => act(refs.map((r) => r.id), "purge")} />;
   };
 
   const hostLabel = hosts.find((h) => h.serverId === activeHost)?.label;
@@ -368,7 +347,7 @@ export function InboxSidebar(props: PluginSidebarViewProps) {
             {!isCollapsed ? (
               <SectionBody>
                 {section === "inbox" && refs.length === 0 ? <EmptyInbox theme={theme} /> : null}
-                {shown.map((ref, i) => (
+                {shown.map((ref) => (
                   <Row
                     key={ref.key}
                     wsRef={ref}
@@ -378,7 +357,6 @@ export function InboxSidebar(props: PluginSidebarViewProps) {
                     props={props}
                     now={now}
                     colors={colors}
-                    sweepDelay={sweeping.has(ref.id) ? Math.min(i, 8) * 35 : null}
                     hostLabel={showHost ? (hostLabels.get(ref.hostId) ?? ref.hostId) : null}
                     openMenu={openMenu}
                     menuOpen={menu?.rowId === ref.id}
@@ -578,7 +556,6 @@ function Row({
   props,
   now,
   colors,
-  sweepDelay,
   hostLabel,
   openMenu,
   menuOpen,
@@ -590,10 +567,9 @@ function Row({
   props: PluginSidebarViewProps;
   now: number;
   colors: Colors;
-  sweepDelay: number | null;
   /** Host name under the project; null unless in All hosts mode. */
   hostLabel: string | null;
-  openMenu: (clientX: number, clientY: number, items: MenuEntry[], rowId?: string) => void;
+  openMenu: (clientX: number, clientY: number, content: MenuContent, rowId?: string) => void;
   /** This row's menu is open, so keep its three-dot visible. */
   menuOpen: boolean;
 }) {
@@ -624,27 +600,14 @@ function Row({
     [act, leave, leaving, wsRef.id],
   );
 
-  // Settle all: staggered slide-out (the parent commits the actions).
-  useEffect(() => {
-    if (sweepDelay == null) return;
-    setLeaving(true);
-    const a = Animated.sequence([Animated.delay(sweepDelay), tween(leave, 0, 200)]);
-    a.start();
-    return () => {
-      a.stop();
-      leave.setValue(1);
-      setLeaving(false);
-    };
-  }, [sweepDelay, leave]);
-
   const badge = usePullRequest(wsRef);
   const toast = useToast();
   const copy = (text: string, copied: string) => void copyToClipboard(text).then(() => toast.show(copied), () => toast.error("Copy failed"));
   // Filled in below, once the workspace is known; read when the menu opens.
-  const menuItems = useRef<() => MenuEntry[]>(() => []);
+  const menuContent = useRef<() => MenuContent>(() => ({ groups: [] }));
   useContextMenu(ref, (x, y) => {
     setSnoozeOpen(false);
-    openMenu(x, y, menuItems.current(), wsRef.id);
+    openMenu(x, y, menuContent.current(), wsRef.id);
   });
 
   if (!ws) return null;
@@ -670,24 +633,37 @@ function Row({
     settleItem = { icon: "Layers", label: "Settle", onPress: () => exit("settle") };
   }
 
-  menuItems.current = () => [
-    ...(section === "snoozed"
-      ? [{ icon: "AlarmClockOff", label: "Wake now", onPress: () => exit("unsnooze") }]
-      : section !== "settled"
-        ? [{ icon: "Clock", label: "Snooze", onPress: () => setSnoozeOpen(true) }]
-        : []),
-    settleItem,
+  const triage: MenuEntry[] = [];
+  if (section === "snoozed") {
+    triage.push({ icon: "AlarmClockOff", label: "Wake now", onPress: () => exit("unsnooze") });
+  } else if (section !== "settled") {
+    triage.push({ icon: "Clock", label: "Snooze", onPress: () => setSnoozeOpen(true) });
+  }
+  triage.push(settleItem);
+
+  const organize: MenuEntry[] = [
     isUnread(e)
       ? { icon: "MailOpen", label: "Mark as read", onPress: () => act([ws.id], "read") }
       : { icon: "Mail", label: "Mark as unread", onPress: () => act([ws.id], "unread") },
     pinned
       ? { icon: "PinOff", label: "Unpin", onPress: () => exit("unpin") }
       : { icon: "Pin", label: "Pin to top", onPress: () => exit("pin") },
-    ...(badge ? [{ icon: "ExternalLink", label: "Open pull request", onPress: () => void openExternalUrl(badge.url) }] : []),
-    { icon: "Copy", label: "Copy path", onPress: () => copy(ws.directory, "Path copied") },
-    ...(ws.branch ? [{ icon: "Copy", label: "Copy branch name", onPress: () => copy(ws.branch!, "Branch name copied") }] : []),
-    { icon: "Archive", label: "Archive workspace", onPress: () => exit("purge") },
   ];
+
+  const links: MenuEntry[] = [];
+  if (badge) links.push({ icon: "ExternalLink", label: "Open pull request", onPress: () => void openExternalUrl(badge.url) });
+  links.push({ icon: "Copy", label: "Copy path", onPress: () => copy(ws.directory, "Path copied") });
+  if (ws.branch) links.push({ icon: "GitBranch", label: "Copy branch name", onPress: () => copy(ws.branch!, "Branch name copied") });
+
+  menuContent.current = () => ({
+    title,
+    groups: [
+      triage,
+      organize,
+      links,
+      [{ icon: "Archive", label: "Archive workspace", tone: "danger", onPress: () => exit("purge") }],
+    ],
+  });
 
   const onLayout = (ev: LayoutChangeEvent) => {
     if (!leaving) setHeight(ev.nativeEvent.layout.height);
@@ -801,7 +777,7 @@ function Row({
             lit={lit}
             onOpen={(clientX, clientY) => {
               setSnoozeOpen(false);
-              openMenu(clientX, clientY, menuItems.current(), ws.id);
+              openMenu(clientX, clientY, menuContent.current(), ws.id);
             }}
           />
         </View>
@@ -917,19 +893,29 @@ interface MenuEntry {
   icon: string;
   label: string;
   onPress: () => void;
+  /** Destructive actions read in red and sit apart from the rest. */
+  tone?: "danger";
 }
 
-interface MenuState {
+/** Menu content: the row's title as a header and related actions grouped under dividers. */
+interface MenuContent {
+  title?: string;
+  groups: MenuEntry[][];
+}
+
+interface MenuState extends MenuContent {
   /** Position inside the sidebar, where the menu opened. */
   x: number;
   y: number;
-  items: MenuEntry[];
-  /** Row whose menu is open, so its three-dot stays visible while the pointer is on the backdrop. */
   rowId?: string;
 }
 
-const MENU_W = 210;
-const MENU_ITEM_H = 30;
+const MENU_W = 232;
+const MENU_ITEM_H = 36;
+const MENU_HEADER_H = 34;
+/** A 1px line plus 4px margins either side. */
+const MENU_DIVIDER_H = 9;
+const MENU_PAD = 6;
 
 /** Right-click menu: floats over the list at the click, kept inside the sidebar. A click anywhere else, Escape or another right-click closes it. */
 function MenuLayer({
@@ -965,9 +951,12 @@ function MenuLayer({
       doc?.removeEventListener("keydown", escape);
     };
   }, [onClose]);
-  const height = menu.items.length * MENU_ITEM_H + 10;
+  const itemCount = menu.groups.reduce((n, group) => n + group.length, 0);
+  const dividerCount = Math.max(0, menu.groups.length - 1) + (menu.title ? 1 : 0);
+  const height = MENU_PAD * 2 + (menu.title ? MENU_HEADER_H : 0) + itemCount * MENU_ITEM_H + dividerCount * MENU_DIVIDER_H;
   const left = Math.max(6, Math.min(menu.x, size.width - MENU_W - 6));
   const top = Math.max(6, Math.min(menu.y, size.height - height - 6));
+  const divider = <View style={{ height: 1, marginVertical: 4, marginHorizontal: 4, backgroundColor: theme.colors.border }} />;
   return (
     <>
       <Pressable ref={backdrop} accessibilityLabel="Close menu" onPress={onClose} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }} />
@@ -978,7 +967,8 @@ function MenuLayer({
           top,
           width: MENU_W,
           opacity: v,
-          padding: 4,
+          paddingVertical: MENU_PAD,
+          paddingHorizontal: 4,
           borderRadius: 10,
           borderWidth: 1,
           borderColor: theme.colors.border,
@@ -986,17 +976,32 @@ function MenuLayer({
           boxShadow: "0 8px 24px rgba(0,0,0,0.25)",
         }}
       >
-        {menu.items.map((it) => (
-          <MenuItem
-            key={it.label}
-            theme={theme}
-            colors={colors}
-            item={it}
-            onPress={() => {
-              onClose();
-              it.onPress();
-            }}
-          />
+        {menu.title ? (
+          <>
+            <View style={{ height: MENU_HEADER_H, justifyContent: "center", paddingHorizontal: 10 }}>
+              <Text numberOfLines={1} accessibilityRole="header" style={{ color: theme.colors.foregroundMuted, fontSize: FONT.meta, fontWeight: "600" }}>
+                {menu.title}
+              </Text>
+            </View>
+            {divider}
+          </>
+        ) : null}
+        {menu.groups.map((group, gi) => (
+          <View key={gi}>
+            {gi > 0 ? divider : null}
+            {group.map((it) => (
+              <MenuItem
+                key={it.label}
+                theme={theme}
+                colors={colors}
+                item={it}
+                onPress={() => {
+                  onClose();
+                  it.onPress();
+                }}
+              />
+            ))}
+          </View>
         ))}
       </Animated.View>
     </>
@@ -1005,7 +1010,9 @@ function MenuLayer({
 
 function MenuItem({ theme, colors, item, onPress }: { theme: PluginTheme; colors: Colors; item: MenuEntry; onPress: () => void }) {
   const [ref, hover] = useHover();
-  const fg = hover ? theme.colors.foreground : theme.colors.foregroundMuted;
+  const danger = item.tone === "danger";
+  const fg = danger ? theme.colors.statusDanger : theme.colors.foreground;
+  const iconColor = danger ? theme.colors.statusDanger : hover ? theme.colors.foreground : theme.colors.foregroundMuted;
   return (
     <Animated.View ref={ref}>
       <Pressable
@@ -1013,12 +1020,12 @@ function MenuItem({ theme, colors, item, onPress }: { theme: PluginTheme; colors
         accessibilityLabel={item.label}
         onPress={onPress}
         style={[
-          { height: 30, flexDirection: "row", alignItems: "center", gap: 8, paddingHorizontal: 8, borderRadius: 6, backgroundColor: hover ? colors.hover : "transparent" },
+          { height: MENU_ITEM_H, flexDirection: "row", alignItems: "center", gap: 10, paddingHorizontal: 10, borderRadius: 6, backgroundColor: hover ? colors.hover : "transparent" },
           webTransition,
         ]}
       >
-        <Icon name={item.icon} size={14} color={fg} />
-        <Text numberOfLines={1} style={{ color: fg, fontSize: FONT.chip + 1 }}>
+        <Icon name={item.icon} size={16} color={iconColor} />
+        <Text numberOfLines={1} style={{ flex: 1, color: fg, fontSize: FONT.title }}>
           {item.label}
         </Text>
       </Pressable>

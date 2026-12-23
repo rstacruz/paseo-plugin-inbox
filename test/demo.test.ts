@@ -31,7 +31,7 @@ async function main() {
   assert.ok(settlingDemo.includes("status-ic tone-finished"), "queued settle shows the settle mark next to the running spinner");
   assert.ok(settlingDemo.includes("M12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08"), "demo renderer is missing the settle icon");
   // State-dependent labels live in the renderer even when the default demo page doesn't show them.
-  for (const label of ["Show more (", "Inbox zero", "Settle all in inbox", "Archive all "]) {
+  for (const label of ["Show more (", "Inbox zero", "Archive all "]) {
     assert.ok(renderer.includes(label), `renderer is missing label: ${label}`);
   }
 
