@@ -75,13 +75,7 @@
   .status-ic.spin { animation: spin 1.1s linear infinite; }
   .status.tone-muted { color: var(--muted); }
   .time { padding: 0 4px; font-size: 12px; line-height: 18px; color: var(--muted); }
-  .row-actions { display: flex; align-items: center; gap: 2px; }
-  .action-btn {
-    width: 24px; height: 24px; border-radius: 6px; display: grid; place-items: center;
-    color: var(--muted); background: transparent; border: 0; padding: 0; cursor: pointer;
-  }
-  .action-btn.selected { background: var(--active); color: var(--fg); }
-  .row-bottom { display: flex; align-items: center; padding-left: 10px; padding-right: 34px; }
+  .row-bottom { display: flex; align-items: center; padding-left: 10px; padding-right: 31px; padding-top: 2px; }
   .row-bottom.has-host { align-items: flex-start; }
   .row-meta { flex: 1; min-width: 0; }
   .meta-line { display: flex; align-items: center; gap: 4px; color: var(--muted); font-size: 12px; line-height: 18px; }
@@ -95,7 +89,7 @@
     background: transparent; border: 0; padding: 0; cursor: pointer;
   }
   .row-main.hovered .row-menu, .row-main.menu-open .row-menu { color: var(--fg); }
-  .pr-chip { display: flex; align-items: center; gap: 4px; flex: 0 0 auto; padding: 2px 4px 2px 8px; font-size: 12px; line-height: 16px; }
+  .pr-chip { display: flex; align-items: center; gap: 4px; flex: 0 0 auto; padding: 2px 0 2px 8px; font-size: 12px; line-height: 16px; }
   .pr-chip .pr-check { display: inline-flex; align-items: center; flex: 0 0 auto; }
   .tone-success { color: var(--green); }
   .tone-pending { color: var(--amber); }
@@ -518,10 +512,10 @@
       
     </div>
 <div class="row">
-      <div class="row-main hovered">
+      <div class="row-main">
         <div class="row-top">
           <span class="row-title">Approve migration for the orders table</span>
-          <div class="row-top-meta"><div class="row-slot"><div class="row-actions"><button class="action-btn selected" type="button" title="Snooze" aria-label="Snooze"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg></button><button class="action-btn" type="button" title="Done (archive)" aria-label="Done (archive)"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></button></div></div></div>
+          <div class="row-top-meta"><div class="row-slot"><span class="status tone-approval"><span class="status-ic"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><path d="M12 17h.01"/></svg></span><span>Needs you</span></span></div></div>
         </div>
         <div class="row-bottom">
           <div class="row-meta">
@@ -689,10 +683,10 @@
         </button>
         <button class="icon-btn" type="button" title="Archive all 12 in Paseo" aria-label="Archive all 12 in Paseo"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><line x1="10" y1="11" x2="10" y2="17"/><line x1="14" y1="11" x2="14" y2="17"/></svg></button>
       </div><div class="section-body"><div class="row recede">
-      <div class="row-main hovered">
+      <div class="row-main">
         <div class="row-top">
           <span class="row-title">Summarize weekly release notes</span>
-          <div class="row-top-meta"><div class="row-slot"><div class="row-actions"><button class="action-btn" type="button" title="Move to inbox" aria-label="Move to inbox"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5a5.5 5.5 0 0 1-5.5 5.5H11"/></svg></button></div></div></div>
+          <div class="row-top-meta"><div class="row-slot"><span class="time">1h</span></div></div>
         </div>
         <div class="row-bottom">
           <div class="row-meta">

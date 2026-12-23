@@ -364,10 +364,6 @@ function hostChip(label: string, selected: boolean, online?: boolean) {
   return `<button class="host-chip${selected ? " selected" : ""}" type="button" aria-pressed="${selected}">${dot}<span>${esc(label)}</span></button>`;
 }
 
-function actionButton(name: string, label: string, selected = false) {
-  return `<button class="action-btn${selected ? " selected" : ""}" type="button" title="${esc(label)}" aria-label="${esc(label)}">${icon(name, 15)}</button>`;
-}
-
 function renderPrChip(badge: PullRequestBadge) {
   const number = badge.number != null ? `<span>${badge.number}</span>` : "";
   const check =
@@ -401,26 +397,12 @@ function renderRow(
 ) {
   const { ws, entry } = row;
   const status = rowStatus(ws, entry, section, now);
-  const showActions = !!flags.hovered || !!flags.snoozeOpen;
   const faded = recedes(ws, entry, section);
   const title = ws.title?.trim() || ws.name || "Untitled";
   const badge = fx.badges[ws.id];
 
   let slot = "";
-  if (showActions) {
-    const buttons: string[] = [];
-    if (section === "snoozed") {
-      buttons.push(actionButton("AlarmClockOff", "Wake now"));
-    } else if (section !== "settled") {
-      buttons.push(actionButton("Clock", "Snooze", !!flags.snoozeOpen));
-    }
-    if (section === "settled") {
-      buttons.push(actionButton("Undo2", "Move to inbox"));
-    } else {
-      buttons.push(actionButton("Check", "Done (archive)"));
-    }
-    slot = `<div class="row-actions">${buttons.join("")}</div>`;
-  } else if (status) {
+  if (status) {
     const spin = status.spin ? " spin" : "";
     slot = `<span class="status tone-${status.tone}"><span class="status-ic${spin}">${icon(status.icon, 13)}</span><span>${esc(status.text)}</span></span>`;
   } else if (section === "snoozed" && entry?.snoozedUntil != null) {
@@ -625,13 +607,7 @@ const PANEL_CSS = `
   .status-ic.spin { animation: spin 1.1s linear infinite; }
   .status.tone-muted { color: var(--muted); }
   .time { padding: 0 4px; font-size: 12px; line-height: 18px; color: var(--muted); }
-  .row-actions { display: flex; align-items: center; gap: 2px; }
-  .action-btn {
-    width: 24px; height: 24px; border-radius: 6px; display: grid; place-items: center;
-    color: var(--muted); background: transparent; border: 0; padding: 0; cursor: pointer;
-  }
-  .action-btn.selected { background: var(--active); color: var(--fg); }
-  .row-bottom { display: flex; align-items: center; padding-left: 10px; padding-right: 34px; }
+  .row-bottom { display: flex; align-items: center; padding-left: 10px; padding-right: 31px; padding-top: 2px; }
   .row-bottom.has-host { align-items: flex-start; }
   .row-meta { flex: 1; min-width: 0; }
   .meta-line { display: flex; align-items: center; gap: 4px; color: var(--muted); font-size: 12px; line-height: 18px; }
@@ -645,7 +621,7 @@ const PANEL_CSS = `
     background: transparent; border: 0; padding: 0; cursor: pointer;
   }
   .row-main.hovered .row-menu, .row-main.menu-open .row-menu { color: var(--fg); }
-  .pr-chip { display: flex; align-items: center; gap: 4px; flex: 0 0 auto; padding: 2px 4px 2px 8px; font-size: 12px; line-height: 16px; }
+  .pr-chip { display: flex; align-items: center; gap: 4px; flex: 0 0 auto; padding: 2px 0 2px 8px; font-size: 12px; line-height: 16px; }
   .pr-chip .pr-check { display: inline-flex; align-items: center; flex: 0 0 auto; }
   .tone-success { color: var(--green); }
   .tone-pending { color: var(--amber); }
@@ -675,7 +651,7 @@ const PANEL_CSS = `
 
 export function renderDemoPage(fx: Fixture = fixture, now = NOW) {
   const spec: PanelSpec = {
-    inbox: { flags: { "rate-limit": { hovered: true, active: true } } },
+    inbox: { flags: { "rate-limit": { active: true } } },
   };
   return `<!doctype html>
 <html lang="en">
@@ -727,7 +703,6 @@ export function renderCataloguePage(fx: Fixture = fixture, now = NOW) {
   const ordered = orderedSections(fx, now);
   const hidden: SectionSpec = { shown: [], total: 0 };
   const archived = ordered.settled.map((r) => r.ws.id);
-  const archivedFirst = archived[0];
 
   const frames: { id: string; headline: string; sub: string; scale: number; spec: PanelSpec }[] = [
     {
@@ -763,7 +738,7 @@ export function renderCataloguePage(fx: Fixture = fixture, now = NOW) {
         inbox: {
           flags: {
             "rate-limit": { dim: true },
-            "orders-migration": { hovered: true, snoozeOpen: true },
+            "orders-migration": { snoozeOpen: true },
             "login-test": { dim: true },
             "getting-started": { dim: true },
             "rate-limit-docs": { dim: true },
@@ -785,7 +760,6 @@ export function renderCataloguePage(fx: Fixture = fixture, now = NOW) {
           collapsed: false,
           shown: archived.slice(0, 6),
           total: archived.length,
-          flags: archivedFirst ? { [archivedFirst]: { hovered: true } } : {},
         },
       },
     },

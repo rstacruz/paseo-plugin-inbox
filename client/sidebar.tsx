@@ -1,6 +1,6 @@
 // Inbox Panel sidebar view: replaces Paseo's default sidebar list and groups workspaces into Pinned, Inbox, Running, Snoozed and Archived.
 // State comes from the plugin server (subscription push); this view only reads it and sends actions. Only the Archived header's bin writes Paseo's archive.
-// Layout, statuses, hover actions and snooze presets follow t3code. Differences: an unread agent is marked read after being open for a while (it stays in the inbox until ✓), and buttons are icon-only.
+// Layout, statuses, row menu and snooze presets follow t3code. Differences: an unread agent is marked read after being open for a while (it stays in the inbox until ✓), and buttons are icon-only.
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Animated, Easing, Platform, Pressable, Text, TextInput, View, type LayoutChangeEvent } from "react-native";
 import type { PluginSidebarViewProps, WorkspaceRef } from "@getpaseo/plugin/client";
@@ -45,11 +45,10 @@ const SETTLED_PAGE = 25;
 const READ_AFTER_MS = 5000;
 const SHELVES: readonly Section[] = ["working", "snoozed", "settled"];
 const FONT = { title: 14, meta: 12, section: 13, chip: 12 };
-/** Fixed height for the first line, so swapping status text and hover buttons keeps the row height. */
+/** Fixed height for the first line (title and status). */
 const LINE1_H = 28;
 /** GitHub's merged-PR purple (not the theme accent, which reads as gold in some themes). */
 const PR_MERGED = "#a371f7";
-const ACTION_BOX = 24;
 const CHIP_H = 30;
 /** Sideboard-style row menu: a three-dot button in the bottom-right corner, below the status/timestamp. */
 const ROW_MENU_SIZE = 28;
@@ -59,7 +58,7 @@ const ROW_MENU_BOTTOM = 2;
 /** Title-line meta right inset, so the pin/status line up over the menu icon. */
 const META_RIGHT_INSET = (ROW_MENU_SIZE - ROW_MENU_ICON_SIZE) / 2;
 /** Right inset on the second line so the PR chip sits close to the menu button. */
-const ROW_BOTTOM_RIGHT_INSET = ROW_MENU_RIGHT + ROW_MENU_SIZE + 2;
+const ROW_BOTTOM_RIGHT_INSET = ROW_MENU_RIGHT + ROW_MENU_SIZE - 1;
 /** Menu button top: stacked just under the title line, like Sideboard's row menu. */
 const ROW_MENU_TOP = LINE1_H - 2;
 /** Minimum row height so the menu button fits below the title line. */
@@ -558,9 +557,9 @@ function EmptyInbox({ theme }: { theme: PluginTheme }) {
 }
 
 /**
- * One row = a t3code card: the first line has the title (with a pin icon when pinned) and the status on the right; the second line has the project on the left and the PR on the right.
- * In All hosts mode the host name sits in muted grey under the project. Everything opens the workspace except the PR chip (opens it on the forge) and the pin / hover buttons.
- * On hover the status is replaced by two icons: snooze and done (Archived shows move to inbox; Snoozed shows wake now).
+ * One row = a t3code card: the first line has the title and, on the right, the accent pin (when pinned) with the status; the second line has the project on the left and the PR chip on the right.
+ * In All hosts mode the host name sits in muted grey under the project. Everything opens the workspace except the PR chip (opens it on the forge), the pin (unpins) and the three-dot menu button.
+ * The three-dot button sits under the status/time and opens the row menu: snooze or wake now, done or move to inbox, read/unread, pin, copy, open PR and archive workspace.
  */
 function Row({
   wsRef,
@@ -592,7 +591,6 @@ function Row({
   const { theme } = props;
   const ws = useWorkspace(wsRef);
   const [ref, hovered] = useHover();
-  const [expanded, setExpanded] = useState(false);
   const [snoozeOpen, setSnoozeOpen] = useState(false);
   const appear = useMountAnim(220);
   const leave = useRef(new Animated.Value(1)).current;
@@ -647,24 +645,30 @@ function Row({
   const status = rowStatus(ws, e, section, now);
   const faded = recedes(ws, e, section);
   const title = ws.title?.trim() || ws.name || "Untitled";
-  const showActions = (hovered || expanded || snoozeOpen) && !leaving;
   const pinned = section === "pinned";
   const muted = theme.colors.foregroundMuted;
   // Sideboard-style row menu: always visible by default, highlighted while hovered or open.
   const lit = hovered || menuOpen;
   const open = () => props.navigation.openWorkspace(wsRef);
-  const toggleExpanded = () => setExpanded((v) => !v);
 
   menuItems.current = () => [
-    { icon: "Copy", label: "Copy path", onPress: () => copy(ws.directory, "Path copied") },
-    ...(ws.branch ? [{ icon: "Copy", label: "Copy branch name", onPress: () => copy(ws.branch!, "Branch name copied") }] : []),
-    ...(badge ? [{ icon: "ExternalLink", label: "Open pull request", onPress: () => void openExternalUrl(badge.url) }] : []),
+    ...(section === "snoozed"
+      ? [{ icon: "AlarmClockOff", label: "Wake now", onPress: () => exit("unsnooze") }]
+      : section !== "settled"
+        ? [{ icon: "Clock", label: "Snooze", onPress: () => setSnoozeOpen(true) }]
+        : []),
+    ...(section === "settled"
+      ? [{ icon: "Undo2", label: "Move to inbox", onPress: () => exit("unsettle") }]
+      : [{ icon: "Check", label: "Done (archive)", onPress: () => exit("settle") }]),
     isUnread(e)
       ? { icon: "MailOpen", label: "Mark as read", onPress: () => act([ws.id], "read") }
       : { icon: "Mail", label: "Mark as unread", onPress: () => act([ws.id], "unread") },
     pinned
       ? { icon: "PinOff", label: "Unpin", onPress: () => exit("unpin") }
       : { icon: "Pin", label: "Pin to top", onPress: () => exit("pin") },
+    ...(badge ? [{ icon: "ExternalLink", label: "Open pull request", onPress: () => void openExternalUrl(badge.url) }] : []),
+    { icon: "Copy", label: "Copy path", onPress: () => copy(ws.directory, "Path copied") },
+    ...(ws.branch ? [{ icon: "Copy", label: "Copy branch name", onPress: () => copy(ws.branch!, "Branch name copied") }] : []),
     { icon: "Archive", label: "Archive workspace", onPress: () => exit("purge") },
   ];
 
@@ -673,35 +677,24 @@ function Row({
   };
 
   let slot: React.ReactNode;
-  if (showActions) {
-    slot = (
-      <RowActions
-        theme={theme}
-        colors={colors}
-        section={section}
-        snoozeOpen={snoozeOpen}
-        onSnoozeToggle={() => setSnoozeOpen((v) => !v)}
-        exit={exit}
-      />
-    );
-  } else if (status) {
+  if (status) {
     const c = toneColor(theme, status.tone);
     slot = (
-      <Pressable accessibilityRole="button" accessibilityLabel={title} onPress={open} onLongPress={toggleExpanded} style={{ flexDirection: "row", alignItems: "center", gap: 4, paddingHorizontal: 4 }}>
+      <Pressable accessibilityRole="button" accessibilityLabel={title} onPress={open} style={{ flexDirection: "row", alignItems: "center", gap: 4, paddingHorizontal: 4 }}>
         {status.spin ? <Spinning name={status.icon} color={c} /> : <Icon name={status.icon} size={13} color={c} />}
         <Text style={{ color: c, fontSize: FONT.meta, fontWeight: "500" }}>{status.text}</Text>
       </Pressable>
     );
   } else if (section === "snoozed" && e?.snoozedUntil) {
     slot = (
-      <Pressable accessibilityRole="button" accessibilityLabel={title} onPress={open} onLongPress={toggleExpanded} style={{ flexDirection: "row", alignItems: "center", gap: 4, paddingHorizontal: 4 }}>
+      <Pressable accessibilityRole="button" accessibilityLabel={title} onPress={open} style={{ flexDirection: "row", alignItems: "center", gap: 4, paddingHorizontal: 4 }}>
         <Icon name="AlarmClock" size={13} color={muted} />
         <Text style={{ color: muted, fontSize: FONT.meta }}>{snoozeWakeLabel(e.snoozedUntil, now)}</Text>
       </Pressable>
     );
   } else {
     slot = (
-      <Pressable accessibilityRole="button" accessibilityLabel={title} onPress={open} onLongPress={toggleExpanded} style={{ paddingHorizontal: 4 }}>
+      <Pressable accessibilityRole="button" accessibilityLabel={title} onPress={open} style={{ paddingHorizontal: 4 }}>
         <Text style={{ color: muted, fontSize: FONT.meta }}>{relativeTime(activityTime(ws, e), now)}</Text>
       </Pressable>
     );
@@ -732,13 +725,12 @@ function Row({
             webTransition,
           ]}
         >
-          {/* First line: title, then the pin (accent, click to unpin) and status / action buttons on the right (buttons sit outside the row Pressables so hover isn't lost). Read and running titles are dimmed (t3code's recede). */}
+          {/* First line: title, then the pin (accent, click to unpin) and status on the right. Read and running titles are dimmed (t3code's recede). */}
           <View style={{ flexDirection: "row", alignItems: "center", paddingLeft: 10, paddingRight: META_RIGHT_INSET, paddingTop: 2, height: LINE1_H }}>
             <Pressable
               accessibilityRole="button"
               accessibilityLabel={title}
               onPress={open}
-              onLongPress={toggleExpanded}
               style={{ flex: 1, minWidth: 0, alignSelf: "stretch", justifyContent: "center" }}
             >
               <Text
@@ -761,12 +753,11 @@ function Row({
             </View>
           </View>
           {/* Second line: project on the left (opens the workspace, stretching to the PR chip) and the PR on the right (opens it on the forge). In All hosts mode the host sits under the project. */}
-          <View style={{ flexDirection: "row", alignItems: hostLabel ? "flex-start" : "center", paddingLeft: 10, paddingRight: ROW_BOTTOM_RIGHT_INSET, paddingBottom: 6 }}>
+          <View style={{ flexDirection: "row", alignItems: hostLabel ? "flex-start" : "center", paddingLeft: 10, paddingRight: ROW_BOTTOM_RIGHT_INSET, paddingTop: 2, paddingBottom: 6 }}>
             <Pressable
               accessibilityRole="button"
               accessibilityLabel={title}
               onPress={open}
-              onLongPress={toggleExpanded}
               style={{ flex: 1, minWidth: 0, justifyContent: "center" }}
             >
               <View style={{ flexDirection: "row", alignItems: "center", gap: 4, opacity: section === "working" ? 0.7 : 1 }}>
@@ -786,17 +777,22 @@ function Row({
             </Pressable>
             {badge ? <PullRequestChip theme={theme} badge={badge} /> : null}
           </View>
-          <RowMenuButton theme={theme} title={title} lit={lit} onOpen={(clientX, clientY) => openMenu(clientX, clientY, menuItems.current(), ws.id)} />
+          <RowMenuButton
+            theme={theme}
+            title={title}
+            lit={lit}
+            onOpen={(clientX, clientY) => {
+              setSnoozeOpen(false);
+              openMenu(clientX, clientY, menuItems.current(), ws.id);
+            }}
+          />
         </View>
         {snoozeOpen ? (
           <SnoozeChips
             theme={theme}
             colors={colors}
             now={now}
-            onPick={(until) => {
-              setExpanded(false);
-              exit("snooze", until);
-            }}
+            onPick={(until) => exit("snooze", until)}
           />
         ) : null}
       </Animated.View>
@@ -881,7 +877,7 @@ function PullRequestChip({ theme, badge }: { theme: PluginTheme; badge: PullRequ
       accessibilityRole="link"
       accessibilityLabel={`Pull request ${badge.number ?? ""}`.trim()}
       onPress={() => void openExternalUrl(badge.url)}
-      style={{ flexDirection: "row", alignItems: "center", gap: 4, paddingLeft: 8, paddingRight: 4, paddingTop: 2, paddingBottom: 2 }}
+      style={{ flexDirection: "row", alignItems: "center", gap: 4, paddingLeft: 8, paddingTop: 2, paddingBottom: 2 }}
     >
       <Icon name={badge.icon} size={13} color={color} />
       {badge.number != null ? <Text style={{ color, fontSize: FONT.meta, lineHeight: 16 }}>{badge.number}</Text> : null}
@@ -1008,46 +1004,6 @@ function MenuItem({ theme, colors, item, onPress }: { theme: PluginTheme; colors
           {item.label}
         </Text>
       </Pressable>
-    </Animated.View>
-  );
-}
-
-/** Hover actions: like t3code, just two (snooze and done). They fade and slide in slightly from the right; no text, a tooltip on hover. */
-function RowActions({
-  theme,
-  colors,
-  section,
-  snoozeOpen,
-  onSnoozeToggle,
-  exit,
-}: {
-  theme: PluginTheme;
-  colors: Colors;
-  section: Section;
-  snoozeOpen: boolean;
-  onSnoozeToggle: () => void;
-  exit: (op: InboxOp, until?: number) => void;
-}) {
-  const v = useMountAnim(140);
-  return (
-    <Animated.View
-      style={{
-        flexDirection: "row",
-        gap: 2,
-        opacity: v,
-        transform: [{ translateX: v.interpolate({ inputRange: [0, 1], outputRange: [6, 0] }) }],
-      }}
-    >
-      {section === "snoozed" ? (
-        <IconButton theme={theme} hoverBg={colors.active} icon="AlarmClockOff" label="Wake now" size={15} box={ACTION_BOX} onPress={() => exit("unsnooze")} />
-      ) : section !== "settled" ? (
-        <IconButton theme={theme} hoverBg={colors.active} icon="Clock" label="Snooze" selected={snoozeOpen} size={15} box={ACTION_BOX} onPress={onSnoozeToggle} />
-      ) : null}
-      {section === "settled" ? (
-        <IconButton theme={theme} hoverBg={colors.active} icon="Undo2" label="Move to inbox" size={15} box={ACTION_BOX} onPress={() => exit("unsettle")} />
-      ) : (
-        <IconButton theme={theme} hoverBg={colors.active} icon="Check" label="Done (archive)" size={15} box={ACTION_BOX} onPress={() => exit("settle")} />
-      )}
     </Animated.View>
   );
 }

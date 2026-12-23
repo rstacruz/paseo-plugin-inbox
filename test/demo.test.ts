@@ -23,7 +23,7 @@ async function main() {
     assert.ok(demo.includes(label), `demo page is missing status label: ${label}`);
   }
   // State-dependent labels live in the renderer even when the default demo page doesn't show them.
-  for (const label of ["Show more (", "Inbox zero", "Move to inbox", "Mark all done (archive)", "Archive all "]) {
+  for (const label of ["Show more (", "Inbox zero", "Mark all done (archive)", "Archive all "]) {
     assert.ok(renderer.includes(label), `renderer is missing label: ${label}`);
   }
 
