@@ -705,9 +705,8 @@ const FRAME_CSS = `
   .eyebrow { display: flex; align-items: center; gap: 12px; font-size: 20px; }
   .eyebrow .tile-ic { width: 42px; height: 42px; border-radius: 12px; background: #22262f; border: 1px solid #333845; display: grid; place-items: center; color: #fff; flex: 0 0 auto; }
   .eyebrow strong { font-weight: 700; color: #ffffff; }
-  .eyebrow span { color: #8b93a1; font-weight: 400; }
-  .frame h2 { font-size: 60px; font-weight: 700; letter-spacing: -.025em; line-height: 1.04; margin: 24px 0 0; text-wrap: balance; color: #f7f8fa; }
-  .frame .lede { margin: 20px 0 0; font-size: 22px; line-height: 1.45; color: #9aa1ad; max-width: 560px; text-wrap: pretty; }
+  .frame h2 { font-size: 60px; font-weight: 700; letter-spacing: -.025em; line-height: 1.12; margin: 24px 0 0; text-wrap: balance; color: #f7f8fa; }
+  .frame .lede { margin: 20px 0 0; font-size: 22px; line-height: 1.5; color: #9aa1ad; max-width: 560px; text-wrap: pretty; }
   .frame .shot { position: absolute; right: 72px; top: 50%; transform: translateY(-50%) scale(var(--shot-scale, 1.02)); transform-origin: center right; }
   .frame .sidebar { min-height: 0; }
   .frame .row.dim { opacity: .35; }
@@ -782,7 +781,7 @@ export function renderCataloguePage(fx: Fixture = fixture, now = NOW) {
     },
   ];
 
-  const eyebrow = `<p class="eyebrow"><span class="tile-ic">${icon("Inbox", 24)}</span><strong>Inbox Panel</strong><span>sidebar view for Paseo</span></p>`;
+  const eyebrow = `<p class="eyebrow"><span class="tile-ic">${icon("Inbox", 24)}</span><strong>Inbox Panel</strong></p>`;
 
   const rendered = frames.map(
     (frame) => `  <!-- Frame: ${frame.id} -->
