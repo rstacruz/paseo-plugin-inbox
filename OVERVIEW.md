@@ -24,7 +24,7 @@ The first line shows the title on the left and, on the right, an accent pin icon
 
 ## Actions
 
-- Press a row's three-dot button, or right-click a row (web and desktop), for a floating menu. Actions are grouped by dividers: triage (Snooze or "Wake now"; Settle, "Move to inbox" in Settled, or "Cancel settle" while a running agent is queued to settle), organisation (Mark as read/unread, Pin to top/Unpin), links and copies (Open pull request, Copy path, Copy branch name), and a red Archive workspace (immediate Paseo archive; it closes a running turn). It closes on a click elsewhere or Escape.
+- Press a row's three-dot button, or right-click a row (web and desktop), for a floating menu. Actions are grouped by dividers: triage (Snooze or "Wake now"; Settle, "Move to inbox" in Settled, or "Cancel settle" while a running agent is queued to settle), organisation (Mark as read/unread, Pin to top/Unpin), links and copies (Open pull request, Copy path, Copy branch name), and an Archive workspace (immediate Paseo archive; it closes a running turn). It closes on a click elsewhere or Escape.
 - Choosing Snooze shows presets below the row: in 1 hour, in 3 hours, tomorrow 9:00, next Monday 9:00, each with its wake time, plus a custom number of hours or days.
 - Settled shows 10 rows at first; the arrow at the bottom shows 25 more each time.
 - The bin next to the Settled heading archives everything in that drawer in Paseo itself (two clicks to confirm). Those workspaces leave the inbox and stay in Paseo's Archive view.

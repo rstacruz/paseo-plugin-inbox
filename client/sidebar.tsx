@@ -660,7 +660,7 @@ function Row({
       triage,
       organize,
       links,
-      [{ icon: "Archive", label: "Archive workspace", tone: "danger", onPress: () => exit("purge") }],
+      [{ icon: "Archive", label: "Archive workspace", onPress: () => exit("purge") }],
     ],
   });
 
@@ -900,8 +900,6 @@ interface MenuEntry {
   icon: string;
   label: string;
   onPress: () => void;
-  /** Destructive actions read in red and sit apart from the rest. */
-  tone?: "danger";
 }
 
 /** Menu content: related actions grouped under dividers. */
@@ -1005,9 +1003,7 @@ function MenuLayer({
 
 function MenuItem({ theme, colors, item, onPress }: { theme: PluginTheme; colors: Colors; item: MenuEntry; onPress: () => void }) {
   const [ref, hover] = useHover();
-  const danger = item.tone === "danger";
-  const fg = danger ? theme.colors.statusDanger : theme.colors.foreground;
-  const iconColor = danger ? theme.colors.statusDanger : hover ? theme.colors.foreground : theme.colors.foregroundMuted;
+  const iconColor = hover ? theme.colors.foreground : theme.colors.foregroundMuted;
   return (
     <Animated.View ref={ref}>
       <Pressable
@@ -1020,7 +1016,7 @@ function MenuItem({ theme, colors, item, onPress }: { theme: PluginTheme; colors
         ]}
       >
         <Icon name={item.icon} size={16} color={iconColor} />
-        <Text numberOfLines={1} style={{ flex: 1, color: fg, fontSize: FONT.title }}>
+        <Text numberOfLines={1} style={{ flex: 1, color: theme.colors.foreground, fontSize: FONT.title }}>
           {item.label}
         </Text>
       </Pressable>
