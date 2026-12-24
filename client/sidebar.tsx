@@ -1,5 +1,5 @@
 // Inbox Panel sidebar view: replaces Paseo's default sidebar list and groups workspaces into Pinned, Inbox, Running, Snoozed and Settled.
-// State comes from the plugin server (subscription push); this view only reads it and sends actions. Only the Settled header's archive-all button writes Paseo's archive.
+// State comes from the plugin server (subscription push); this view only reads it and sends actions. Rename and archive write to Paseo itself (workspace title and archive).
 // Layout, statuses, row menu and snooze presets follow t3code. Differences: an unread agent is marked read after being open for a while (it stays in the inbox until settled), and buttons are icon-only.
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Animated, Easing, Platform, Pressable, Text, TextInput, View, type LayoutChangeEvent } from "react-native";
@@ -546,7 +546,7 @@ function EmptyInbox({ theme }: { theme: PluginTheme }) {
 /**
  * One row = a t3code card: the first line has the title and, on the right, the accent pin (when pinned) with the status; the second line has the project on the left and the PR chip on the right.
  * In All hosts mode the host name sits in muted grey under the project. Everything opens the workspace except the PR chip (opens it on the forge), the pin (unpins) and the three-dot menu button.
- * The three-dot button sits under the status/time and opens the row menu: snooze or wake now, settle or move to inbox, read/unread, pin, copy, open PR and archive workspace.
+ * The three-dot button sits under the status/time and opens the row menu: snooze or wake now, settle or move to inbox, rename, read/unread, pin, copy, open PR and archive workspace.
  */
 function Row({
   wsRef,
@@ -574,9 +574,11 @@ function Row({
   menuOpen: boolean;
 }) {
   const { theme } = props;
+  const paseo = usePaseo();
   const ws = useWorkspace(wsRef);
   const [ref, hovered] = useHover();
   const [snoozeOpen, setSnoozeOpen] = useState(false);
+  const [renaming, setRenaming] = useState(false);
   const appear = useMountAnim(220);
   const leave = useRef(new Animated.Value(1)).current;
   const [height, setHeight] = useState<number | null>(null);
@@ -588,6 +590,7 @@ function Row({
       if (leaving) return;
       setLeaving(true);
       setSnoozeOpen(false);
+      setRenaming(false);
       tween(leave, 0, 220).start(() => {
         act([wsRef.id], op, until);
         // Most actions move the row to another section (unmounting this one); if it stays put (e.g. settling or unsettling a running agent), spring back.
@@ -603,10 +606,20 @@ function Row({
   const badge = usePullRequest(wsRef);
   const toast = useToast();
   const copy = (text: string, copied: string) => void copyToClipboard(text).then(() => toast.show(copied), () => toast.error("Copy failed"));
+  const rename = (value: string) => {
+    setRenaming(false);
+    const next = value.trim();
+    try {
+      void paseo.workspaces.ref(wsRef).setTitle(next || null).catch(() => toast.error("Rename failed"));
+    } catch {
+      toast.error("Rename failed");
+    }
+  };
   // Filled in below, once the workspace is known; read when the menu opens.
   const menuContent = useRef<() => MenuContent>(() => ({ groups: [] }));
   useContextMenu(ref, (x, y) => {
     setSnoozeOpen(false);
+    setRenaming(false);
     openMenu(x, y, menuContent.current(), wsRef.id);
   });
 
@@ -637,11 +650,26 @@ function Row({
   if (section === "snoozed") {
     triage.push({ icon: "AlarmClockOff", label: "Wake now", onPress: () => exit("unsnooze") });
   } else if (section !== "settled") {
-    triage.push({ icon: "Clock", label: "Snooze", onPress: () => setSnoozeOpen(true) });
+    triage.push({
+      icon: "Clock",
+      label: "Snooze",
+      onPress: () => {
+        setRenaming(false);
+        setSnoozeOpen(true);
+      },
+    });
   }
   triage.push(settleItem);
 
   const organize: MenuEntry[] = [
+    {
+      icon: "Pencil",
+      label: "Rename",
+      onPress: () => {
+        setSnoozeOpen(false);
+        setRenaming(true);
+      },
+    },
     isUnread(e)
       ? { icon: "MailOpen", label: "Mark as read", onPress: () => act([ws.id], "read") }
       : { icon: "Mail", label: "Mark as unread", onPress: () => act([ws.id], "unread") },
@@ -784,10 +812,21 @@ function Row({
             lit={lit}
             onOpen={(clientX, clientY) => {
               setSnoozeOpen(false);
+              setRenaming(false);
               openMenu(clientX, clientY, menuContent.current(), ws.id);
             }}
           />
         </View>
+        {renaming ? (
+          <RenameInput
+            theme={theme}
+            colors={colors}
+            initial={ws.title?.trim() || ws.name || ""}
+            placeholder={ws.name || "Untitled"}
+            onSubmit={rename}
+            onCancel={() => setRenaming(false)}
+          />
+        ) : null}
         {snoozeOpen ? (
           <SnoozeChips
             theme={theme}
@@ -1186,6 +1225,65 @@ function CustomSnooze({ theme, colors, onPick }: { theme: PluginTheme; colors: C
         ))}
       </View>
       <IconButton theme={theme} hoverBg={colors.active} icon="Check" label="Confirm" size={15} box={CHIP_H} onPress={submit} />
+    </Animated.View>
+  );
+}
+
+/** Rename: type a workspace title, press Enter or ✓. Empty restores Paseo's default workspace name. */
+function RenameInput({
+  theme,
+  colors,
+  initial,
+  placeholder,
+  onSubmit,
+  onCancel,
+}: {
+  theme: PluginTheme;
+  colors: Colors;
+  initial: string;
+  placeholder: string;
+  onSubmit: (value: string) => void;
+  onCancel: () => void;
+}) {
+  const [text, setText] = useState(initial);
+  const v = useMountAnim(160);
+  const c = theme.colors;
+  return (
+    <Animated.View
+      style={{
+        flexDirection: "row",
+        alignItems: "center",
+        gap: 6,
+        paddingHorizontal: 8,
+        paddingTop: 2,
+        paddingBottom: 8,
+        opacity: v,
+        transform: [{ translateY: v.interpolate({ inputRange: [0, 1], outputRange: [-4, 0] }) }],
+      }}
+    >
+      <TextInput
+        autoFocus
+        selectTextOnFocus
+        value={text}
+        onChangeText={setText}
+        onSubmitEditing={() => onSubmit(text)}
+        placeholder={placeholder}
+        placeholderTextColor={c.foregroundMuted}
+        accessibilityLabel="Workspace name"
+        style={{
+          flex: 1,
+          minWidth: 0,
+          height: CHIP_H,
+          paddingHorizontal: 10,
+          borderRadius: 8,
+          borderWidth: 1,
+          borderColor: c.border,
+          color: c.foreground,
+          fontSize: FONT.chip,
+        }}
+      />
+      <IconButton theme={theme} hoverBg={colors.active} icon="Check" label="Save name" size={15} box={CHIP_H} onPress={() => onSubmit(text)} />
+      <IconButton theme={theme} hoverBg={colors.active} icon="X" label="Cancel rename" size={15} box={CHIP_H} onPress={onCancel} />
     </Animated.View>
   );
 }

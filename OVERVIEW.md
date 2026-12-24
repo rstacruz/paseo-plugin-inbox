@@ -24,7 +24,8 @@ The first line shows the title on the left and, on the right, an accent pin icon
 
 ## Actions
 
-- Press a row's three-dot button, or right-click a row (web and desktop), for a floating menu. Actions are grouped by dividers: triage (Snooze or "Wake now"; Settle, "Move to inbox" in Settled, or "Cancel settle" while a running agent is queued to settle), organisation (Mark as read/unread, Pin to top/Unpin), links and copies (Open pull request, Copy path, Copy branch name), and an Archive workspace (immediate Paseo archive; it closes a running turn). It closes on a click elsewhere or Escape.
+- Press a row's three-dot button, or right-click a row (web and desktop), for a floating menu. Actions are grouped by dividers: triage (Snooze or "Wake now"; Settle, "Move to inbox" in Settled, or "Cancel settle" while a running agent is queued to settle), organisation (Rename, Mark as read/unread, Pin to top/Unpin), links and copies (Open pull request, Copy path, Copy branch name), and an Archive workspace (immediate Paseo archive; it closes a running turn). It closes on a click elsewhere or Escape.
+- Rename opens an inline field below the row, prefilled with the current title: Enter or ✓ saves, X cancels, and an empty field restores Paseo's default workspace name. It changes the workspace's title in Paseo itself, not just the inbox label.
 - Choosing Snooze shows presets below the row: in 1 hour, in 3 hours, tomorrow 9:00, next Monday 9:00, each with its wake time, plus a custom number of hours or days.
 - Settled shows 10 rows at first; the arrow at the bottom shows 25 more each time.
 - The bin next to the Settled heading archives everything in that drawer in Paseo itself (two clicks to confirm). Those workspaces leave the inbox and stay in Paseo's Archive view.
@@ -35,7 +36,7 @@ The first line shows the title on the left and, on the right, an accent pin icon
 
 Enable it under Settings → Sidebar view → Inbox Panel. It works per workspace and covers top-level agents only; subagents and background helpers are left out.
 
-State is kept by the plugin's server side in `~/.paseo/plugin-data/paseo-inbox-panel/state.json` on the daemon host. Apart from the Settled header's archive-all button, it never writes Paseo's agent data and sends nothing to agent providers or any other service. Events are recorded while no client is open, and state syncs across all connected clients.
+State is kept by the plugin's server side in `~/.paseo/plugin-data/paseo-inbox-panel/state.json` on the daemon host. Apart from the Settled header's archive-all button and the row menu's Rename and Archive workspace actions, it never writes Paseo's workspace data and sends nothing to agent providers or any other service. Events are recorded while no client is open, and state syncs across all connected clients.
 
 Paseo does not distinguish an agent asking a question from one waiting for approval, so both wake a snoozed agent early.
 
