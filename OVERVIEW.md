@@ -2,10 +2,10 @@ Inbox Panel replaces the Paseo sidebar with an email-style inbox of agents, mode
 
 ## Sections
 
-- **Pinned**: agents you pinned. Always on top and never auto-settled; settling one explicitly still moves it to Settled.
+- **Pinned**: agents you pinned. Always on top and never auto-settled; settling one explicitly still moves it to Settled. A pinned agent you snooze moves to Snoozed and returns to Pinned when the snooze ends.
 - **Inbox**: agents that finished, failed or are waiting for approval, newest first.
 - **Running**: agents that are working and not waiting for you. A 2-second grace period after a turn ends keeps rows from jumping between turns.
-- **Snoozed**: agents you snoozed. When the snooze ends they return to the inbox as unread. A failure or approval request wakes them early; simply finishing does not.
+- **Snoozed**: agents you snoozed. When the snooze ends they return to the inbox as unread (or back to Pinned if pinned). A failure or approval request wakes them early; simply finishing does not.
 - **Settled**: agents you settled, plus read agents with no activity for 7 days. An agent returns to the inbox when it starts running again or needs attention.
 
 Running, Snoozed and Settled are drawers at the bottom of the sidebar. Running starts expanded; Snoozed and Settled start collapsed.

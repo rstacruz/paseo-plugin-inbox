@@ -56,8 +56,9 @@ export function sectionOf(
 ): Section {
   // An explicit settle wins over pin; while the agent is running it stays in Running (or Pinned) until the turn ends.
   if (e?.settledAt != null && ws.status !== "running") return "settled";
-  if (e?.pinned || ws.pinnedAt) return "pinned";
+  // Snoozing hides a pinned agent from Pinned until the snooze ends, then it returns to Pinned.
   if (isSnoozed(e, now)) return "snoozed";
+  if (e?.pinned || ws.pinnedAt) return "pinned";
   if (isWorking(ws, leftRunningAt, now)) return "working";
   const needsYou = ws.status === "needs_input" || ws.status === "failed";
   if (!needsYou && !isUnread(e) && now - activityTime(ws, e) > AUTO_SETTLE_MS) return "settled";

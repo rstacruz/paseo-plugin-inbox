@@ -53,6 +53,17 @@ function ws(over: Partial<PluginWorkspaceSnapshot> = {}): PluginWorkspaceSnapsho
   assert.ok(isUnread(woke) && woke.woke && woke.returnedAt === T0 + 3600_000);
 }
 
+// 4b. Pinned snooze: hidden from Pinned while snoozed; wake returns it to Pinned
+{
+  const pinned = applyOp({}, "pin", T0);
+  const snoozed = applyOp(pinned, "snooze", T0, T0 + 3600_000);
+  assert.equal(sectionOf(ws(), snoozed, undefined, T0 + 1000), "snoozed");
+  assert.equal(sectionOf(ws({ pinnedAt: iso(T0) }), snoozed, undefined, T0 + 1000), "snoozed");
+  const woke = onSnoozeTick(snoozed, T0 + 3600_001)!;
+  assert.equal(sectionOf(ws(), woke, undefined, T0 + 3600_001), "pinned");
+  assert.equal(sectionOf(ws({ pinnedAt: iso(T0) }), applyOp({}, "snooze", T0, T0 + 3600_000), undefined, T0 + 1000), "snoozed");
+}
+
 // 5. Settled: running again returns it to the inbox; settling a running agent lands when the turn finishes; failure or approval returns to the inbox
 {
   const s = applyOp({}, "settle", T0);
