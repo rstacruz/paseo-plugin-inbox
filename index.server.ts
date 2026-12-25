@@ -1,7 +1,7 @@
 // Inbox Panel server: listens in the daemon for turn finished / waiting for approval / started running, keeps inbox state and pushes it to every client.
-// Inbox state lives in the plugin's own file; the "purge" action is the only path that writes Paseo (workspace archive).
+// Inbox state lives in the plugin's own file; pin/unpin mirror Paseo's workspace pin and the "purge" action archives workspaces in Paseo.
 import type { PluginServerContext } from "@getpaseo/plugin/server";
-import { actionRpc, stateSubscription } from "./shared/contract";
+import { actionRpc, stateSubscription, type InboxOp } from "./shared/contract";
 import { applyOp, onAttention, onSnoozeTick, onTurnStart } from "./shared/inbox";
 import { InboxStore } from "./server/store";
 
@@ -15,6 +15,13 @@ interface HookAgent {
 function workspaceOf(agent: HookAgent): string | null {
   if (agent.background || agent.parentAgentId) return null;
   return agent.workspaceId;
+}
+
+/** Paseo's workspace pin flag for pin/unpin ops, or null for every other op. */
+function pinnedFor(op: InboxOp): boolean | null {
+  if (op === "pin") return true;
+  if (op === "unpin") return false;
+  return null;
 }
 
 export default function contribute(server: PluginServerContext) {
@@ -82,8 +89,20 @@ export default function contribute(server: PluginServerContext) {
       }
       return { ok };
     }
+    const pinned = pinnedFor(op);
+    let ok = true;
+    if (pinned != null) {
+      for (const id of workspaceIds) {
+        try {
+          await ctx.paseo.workspaces.ref(id).setPinned(pinned);
+        } catch (err) {
+          ok = false;
+          console.error("[paseo-inbox-panel] pin sync failed", id, err);
+        }
+      }
+    }
     store.update(workspaceIds, (e) => applyOp(e, op, now, until));
-    return { ok: true };
+    return { ok };
   });
 
   // The subscription closes as soon as the handler's promise settles, so keep it pending until the client disconnects (signal abort).
